@@ -533,31 +533,6 @@ class SearchScreen : Screen {
                             }
                         }
 
-                        if (availableMoods.isNotEmpty()) {
-                            item(key = "hub-mood-gap") { Spacer(Modifier.height(8.dp)) }
-                            item(key = "hub-mood-header") {
-                                NoirSectionHeader(label = "Browse by mood")
-                            }
-                            items(
-                                availableMoods.chunked(2),
-                                key = { "hub-mood-${it.first().id}" }
-                            ) { pair ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    pair.forEach { mood ->
-                                        MoodHubTile(
-                                            mood = mood,
-                                            onClick = { playMood(mood) },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                }
-                            }
-                        }
-
                         if (topNations.isNotEmpty()) {
                             item(key = "hub-nation-gap") { Spacer(Modifier.height(8.dp)) }
                             item(key = "hub-nation-header") {
@@ -686,14 +661,7 @@ class SearchScreen : Screen {
                                 item(key = "ayah-${ayahRef.surahId}-${ayahRef.ayahNo}") {
                                     AyahQuickPlayCard(
                                         ayahRef = ayahRef,
-                                        onClick = {
-                                            navigator.push(
-                                                SurahDetailScreen(
-                                                    surahId = ayahRef.surahId,
-                                                    initialAyah = ayahRef.ayahNo
-                                                )
-                                            )
-                                        },
+                                        onClick = { playAyahHit(ayahRef.surahId, ayahRef.ayahNo) },
                                         onPlay = { playAyahHit(ayahRef.surahId, ayahRef.ayahNo) }
                                     )
                                 }

@@ -57,22 +57,25 @@ fun App() {
         val doneForUser by OnboardingStore.isDoneForCurrentUser.collectAsState()
         val signedInUserId = session?.userId ?: cachedSession?.userId
         val appSettings = remember { Settings() }
-        var hasSeenSplash by remember {
-            mutableStateOf(
-                try {
-                    appSettings.getBoolean("ghais_has_seen_splash", false)
-                } catch (_: Exception) {
-                    false
-                }
-            )
+        val hasSeenSplashBefore = remember {
+            try {
+                appSettings.getBoolean("ghais_has_seen_splash", false)
+            } catch (_: Exception) {
+                false
+            }
         }
-        LaunchedEffect(checked) {
-            if (checked && !hasSeenSplash) {
-                hasSeenSplash = true
+        var showFirstInstallSplash by remember { mutableStateOf(!hasSeenSplashBefore) }
+        LaunchedEffect(Unit) {
+            if (!hasSeenSplashBefore) {
                 try {
                     appSettings.putBoolean("ghais_has_seen_splash", true)
                 } catch (_: Exception) {
                 }
+            }
+        }
+        LaunchedEffect(checked) {
+            if (checked && showFirstInstallSplash) {
+                showFirstInstallSplash = false
             }
         }
         // Every launch effect below runs network / disk work on first
@@ -98,7 +101,7 @@ fun App() {
             if (signedInUserId == null || doneForUser) return@LaunchedEffect
             OnboardingStore.markDoneForCurrentUser()
         }
-        if (!hasSeenSplash && !checked) {
+        if (showFirstInstallSplash && !checked) {
             SplashScreen.Content()
         } else {
             Navigator(MainScreen) { navigator ->
