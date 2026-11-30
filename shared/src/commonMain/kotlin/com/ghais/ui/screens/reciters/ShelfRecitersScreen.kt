@@ -74,8 +74,7 @@ data class ShelfRecitersScreen(
 
         val browseReciters = rememberBrowseReciters()
         val reciters = remember(slugs, browseReciters) {
-            val bySlug = browseReciters.associateBy { it.slug }
-            slugs.mapNotNull { bySlug[it] }
+            resolveShelfReciters(slugs, browseReciters)
         }
         val filtered = remember(reciters, searchQuery) {
             if (searchQuery.isBlank()) reciters
@@ -243,6 +242,13 @@ data class ShelfRecitersScreen(
             }
         }
     }
+}
+
+/** Alias and repeated inputs must never produce duplicate lazy-grid keys. */
+internal fun resolveShelfReciters(slugs: List<String>, catalog: List<Reciter>): List<Reciter> {
+    val byPerson = catalog.associateBy { QuranDataRepository.personKeyFor(it) }
+    return slugs.mapNotNull { byPerson[QuranDataRepository.personKeyForSlug(it)] }
+        .distinctBy { it.catalogKey() }
 }
 
 @Composable

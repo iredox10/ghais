@@ -84,6 +84,7 @@ import com.ghais.ui.screens.reciters.taste.TasteQuizSheet
 import com.ghais.ui.screens.reciters.taste.TasteStore
 import com.ghais.ui.screens.reciters.today.HeardEntry
 import com.ghais.ui.screens.reciters.today.WeeklyMostHeardSection
+import com.ghais.ui.screens.reciters.today.weeklyChartEntries
 import com.ghais.ui.screens.reciters.today.weeklyTopEntries
 import com.ghais.ui.screens.reciters.today.currentEpochDay
 import com.ghais.ui.screens.reciters.today.voiceOfDay
@@ -215,7 +216,6 @@ class RecitersScreen : Tab {
             usageHistory.map { it.reciterSlug }.toSet()
         }
         val shelfEpochDay = currentEpochDay()
-        LaunchedEffect(Unit) { ChartsRepository.refresh() }
         val shelfBySlug = remember(browseReciters) {
             browseReciters.associateBy { it.slug }
         }
@@ -464,22 +464,7 @@ class RecitersScreen : Tab {
                             val chartsSnapshot by ChartsRepository.snapshot.collectAsState()
                             val globalEntries = remember(chartsSnapshot, browseReciters) {
                                 try {
-                                    chartsSnapshot?.topQaris7d
-                                        ?.mapNotNull { slug ->
-                                            val reciter = try {
-                                                QuranDataRepository.getBrowseReciterBySlug(slug)
-                                            } catch (_: Exception) {
-                                                null
-                                            } ?: shelfBySlug[slug]
-                                            if (reciter == null) null
-                                            else HeardEntry(
-                                                slug = reciter.slug,
-                                                nameEn = reciter.nameEn,
-                                                plays = chartsSnapshot?.topQariCounts7d?.get(slug)?.takeIf { it > 0 }
-                                            )
-                                        }
-                                        ?.takeIf { it.isNotEmpty() }
-                                        ?: emptyList()
+                                    weeklyChartEntries(chartsSnapshot, browseReciters)
                                 } catch (_: Exception) {
                                     emptyList()
                                 }
