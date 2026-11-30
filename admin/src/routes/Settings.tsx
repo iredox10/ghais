@@ -1,3 +1,4 @@
+import { downloadAdminExport } from '../api/adminClient';
 import React, { useState } from 'react';
 import {
   Settings as SettingsIcon,
@@ -514,6 +515,7 @@ export const Settings: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
           <a
+            onClick={downloadAdminExport}
             href={`${adminBasePath}/api/export/users`}
             download="quranify_users_export.csv"
             className="chrome-btn p-4 rounded-xl flex flex-col gap-3 group transition-all hover:border-emerald-500/40"
@@ -530,6 +532,7 @@ export const Settings: React.FC = () => {
           </a>
 
           <a
+            onClick={downloadAdminExport}
             href={`${adminBasePath}/api/export/reciters`}
             download="quranify_reciters_export.csv"
             className="chrome-btn p-4 rounded-xl flex flex-col gap-3 group transition-all hover:border-teal-500/40"
@@ -546,6 +549,7 @@ export const Settings: React.FC = () => {
           </a>
 
           <a
+            onClick={downloadAdminExport}
             href={`${adminBasePath}/api/export/history`}
             download="quranify_listening_history_backup.json"
             className="chrome-btn p-4 rounded-xl flex flex-col gap-3 group transition-all hover:border-cyan-500/40"
@@ -562,6 +566,7 @@ export const Settings: React.FC = () => {
           </a>
 
           <a
+            onClick={downloadAdminExport}
             href={`${adminBasePath}/api/export/playlists`}
             download="quranify_playlists_backup.json"
             className="chrome-btn p-4 rounded-xl flex flex-col gap-3 group transition-all hover:border-purple-500/40"
@@ -578,6 +583,7 @@ export const Settings: React.FC = () => {
           </a>
 
           <a
+            onClick={downloadAdminExport}
             href={`${adminBasePath}/api/export/analytics`}
             download="quranify_analytics_export.json"
             className="chrome-btn p-4 rounded-xl flex flex-col gap-3 group transition-all hover:border-amber-500/40"

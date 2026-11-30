@@ -142,11 +142,12 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Only read-only portrait delivery is public; management stays authenticated.
+// The login shell and read-only portraits are public; management APIs require auth.
 const storage = createStorage();
 registerPublicImages(app, storage);
 
-app.use(adminAuth());
+app.use('/api', adminAuth());
+app.get('/api/auth', (_req, res) => res.json({ authenticated: true }));
 app.use(express.json({ limit: '1mb' }));
 
 // The admin connects to the same PostgreSQL database as the mobile API.

@@ -7,7 +7,7 @@ Quranify Admin connects to the same Heroku PostgreSQL database as the mobile API
 Copy `.env.example` to a private `.env` (preserve any existing file) and set:
 
 - `DATABASE_URL`: the mobile API's Heroku Postgres connection URL. Use `DATABASE_SSL_CA=/app/server/certs/rds-global-bundle.pem` on Heroku to verify its certificate.
-- `ADMIN_USERNAME` and `ADMIN_PASSWORD`: unique credentials for the admin. The password must be at least 16 characters. The server protects its UI and management API with HTTP Basic authentication; use HTTPS in production.
+- `ADMIN_USERNAME` and `ADMIN_PASSWORD`: unique credentials for the admin. The password must be at least 16 characters. The public sign-in page validates these credentials against `/api/auth`. The management API requires HTTP Basic authentication on every request; credentials are kept in browser session storage until sign-out or tab closure. Use HTTPS in production.
 - `PUBLIC_API_URL`: the mobile API origin. `MOBILE_API_ADMIN_TOKEN` enables the manual chart refresh and must match the mobile API's `ADMIN_TOKEN`. The mobile API's existing scheduled job continues to run independently.
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET`: scoped R2 credentials. Upload and delete requests remain server-side.
 - `ADMIN_PUBLIC_URL`: this admin app's public HTTPS origin. With no R2 custom domain, the app serves uploaded portraits through `/media/reciters/...` without exposing R2 credentials. Only these image reads are public; all management routes require authentication.

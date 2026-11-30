@@ -1,3 +1,4 @@
+import { downloadAdminExport } from '../api/adminClient';
 import React, { useEffect, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import {
@@ -357,6 +358,7 @@ export const Reciters: React.FC = () => {
           </button>
 
           <a
+            onClick={downloadAdminExport}
             href={`${adminBasePath}/api/export/reciters`}
             download="quranify_reciters_export.csv"
             className="chrome-btn px-4 py-2 text-xs rounded-xl flex items-center gap-1.5"

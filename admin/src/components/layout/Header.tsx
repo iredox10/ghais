@@ -1,5 +1,6 @@
+import { clearStoredAuthToken } from '../../api/adminClient';
 import React, { useState, useEffect } from 'react';
-import { Search, Bell, RefreshCw, Palette, Check, Megaphone } from 'lucide-react';
+import { Search, Bell, RefreshCw, Palette, Check, Megaphone, LogOut } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminQueryKeys } from '../../lib/queryClient';
 import { useTheme, ACCENTS, AccentTheme } from '../../context/ThemeContext';
@@ -167,6 +168,18 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenShortcuts, o
             <span className="text-xs font-medium text-white leading-tight">Administrator</span>
             <span className="text-[10px] text-[var(--accent-primary)] font-mono">PostgreSQL Root</span>
           </div>
+          <button
+            onClick={() => {
+              queryClient.clear();
+              clearStoredAuthToken();
+            }}
+            type="button"
+            title="Sign out"
+            aria-label="Sign out"
+            className="p-2 rounded-xl text-white/50 hover:text-rose-300 hover:bg-white/[0.06] transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </header>

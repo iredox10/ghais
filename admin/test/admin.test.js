@@ -12,7 +12,9 @@ async function listen(app) { const server=app.listen(0,'127.0.0.1'); await new P
 test('admin API requires authentication and rejects cross-origin mutations',async()=>{
   const app=express();app.use(adminAuth({ADMIN_USERNAME:'admin',ADMIN_PASSWORD:'correct-password-123'}));app.get('/data',(_q,r)=>r.json({ok:true}));app.post('/data',(_q,r)=>r.json({ok:true}));const {server,url}=await listen(app);
   try { const auth='Basic '+Buffer.from('admin:correct-password-123').toString('base64');
-    assert.equal((await fetch(url+'/data')).status,401);
+    const unauthenticated = await fetch(url+'/data');
+    assert.equal(unauthenticated.status,401);
+    assert.equal(unauthenticated.headers.get('www-authenticate'),null);
     assert.equal((await fetch(url+'/data',{headers:{authorization:auth}})).status,200);
     assert.equal((await fetch(url+'/data',{method:'POST',headers:{authorization:auth,origin:'https://attacker.example'}})).status,403);
     assert.equal((await fetch(url+'/data',{method:'POST',headers:{authorization:auth,origin:url}})).status,200);

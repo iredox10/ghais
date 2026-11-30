@@ -56,24 +56,119 @@ const API_BASE_URL =
     (import.meta as unknown as { env?: Record<string, string | undefined> })?.env?.VITE_API_BASE_URL) ||
   adminBasePath;
 
+const AUTH_STORAGE_KEY = 'ghais_admin_auth';
+const authListeners = new Set<() => void>();
+
+function notifyAuthChange() {
+  authListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch {
+      // ignore listener errors
+    }
+  });
+}
+
+export function getStoredAuthToken(): string | null {
+  try {
+    return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(AUTH_STORAGE_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuthToken(token: string) {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(AUTH_STORAGE_KEY, token);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  notifyAuthChange();
+}
+
+export function clearStoredAuthToken() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  notifyAuthChange();
+}
+
+export function subscribeAuthChange(listener: () => void): () => void {
+  authListeners.add(listener);
+  return () => {
+    authListeners.delete(listener);
+  };
+}
+
+function encodeBasicAuth(username: string, password: string): string {
+  const bytes = new TextEncoder().encode(`${username}:${password}`);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+export async function loginAdmin(username: string, password: string): Promise<void> {
+  const token = encodeBasicAuth(username, password);
+  const res = await fetch(`${API_BASE_URL}/api/auth`, {
+    headers: {
+      Authorization: `Basic ${token}`,
+      'X-Requested-With': 'fetch',
+    },
+  });
+  if (res.status === 401) {
+    throw new ApiClientError('Invalid username or password.', 401, res.statusText);
+  }
+  if (!res.ok) {
+    throw new ApiClientError(`Login failed (${res.status})`, res.status, res.statusText);
+  }
+  setStoredAuthToken(token);
+}
+
+/** Downloads use the same explicit credentials as API requests. */
+export async function downloadAdminExport(event: { preventDefault(): void; currentTarget: HTMLAnchorElement }) {
+  event.preventDefault();
+  const { href, download } = event.currentTarget;
+  try {
+    const token = getStoredAuthToken();
+    const res = await fetch(href, { headers: token ? { Authorization: `Basic ${token}` } : {} });
+    if (res.status === 401) clearStoredAuthToken();
+    if (!res.ok) throw new Error(`Export failed (${res.status}).`);
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = download;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    window.alert((error as Error).message || 'Export failed.');
+  }
+}
+
 /**
  * Universal JSON fetch helper with standard error normalization
  */
 async function apiRequest<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
   const isFormData = typeof FormData !== 'undefined' && options?.body instanceof FormData;
-  const config: RequestInit = {
-    headers: isFormData
-      ? options?.headers
-      : {
-          'Content-Type': 'application/json',
-          ...options?.headers,
-        },
-    ...options,
-  };
+  const headers = new Headers(options?.headers);
+  if (!isFormData && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const token = getStoredAuthToken();
+  if (token) headers.set('Authorization', `Basic ${token}`);
+  const config: RequestInit = { ...options, headers };
 
   try {
     const res = await fetch(url, config);
+    if (res.status === 401) clearStoredAuthToken();
 
     if (!res.ok) {
       let errorData: any = null;
