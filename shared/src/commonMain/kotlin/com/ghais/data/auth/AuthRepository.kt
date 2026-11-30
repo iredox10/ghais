@@ -101,16 +101,21 @@ object AuthRepository {
     }
 
     suspend fun signOut(): Result<Unit> {
+        BackendHttp.init()
+        val signingOut = BackendHttp.tokens.value
+        // Update the UI and persisted identity before any slow/offline revocation.
+        BackendHttp.adopt(null)
+        _session.value = null
+        _cachedSession.value = null
+        _authChecked.value = true
         try {
-            BackendHttp.request(HttpMethod.Delete, "/auth/refresh")
+            if (signingOut != null) BackendHttp.request(
+                HttpMethod.Delete, "/auth/refresh", authenticated = false,
+                overrideToken = signingOut.accessToken
+            )
         } catch (e: CancellationException) { throw e
         } catch (_: Exception) {
             // Offline logout must still clear local identity.
-        } finally {
-            BackendHttp.adopt(null)
-            _session.value = null
-            _cachedSession.value = null
-            _authChecked.value = true
         }
         return Result.success(Unit)
     }

@@ -2,6 +2,7 @@ package com.ghais.ui.screens.profile.glass
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +41,8 @@ fun ProfileIdentityPill(
     displayName: String,
     email: String?,
     isGuest: Boolean,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null
 ) {
     val subtitle = if (isGuest) "Guest mode" else email?.takeIf { it.isNotBlank() } ?: "Signed in"
 
@@ -74,7 +76,11 @@ fun ProfileIdentityPill(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).then(
+            if (onEdit != null) Modifier.heightIn(min = 48.dp).clickable(
+                role = Role.Button, onClickLabel = "Edit profile", onClick = onEdit
+            ) else Modifier
+        )) {
             Text(
                 text = displayName.ifBlank { "Guest" },
                 fontSize = 16.sp,

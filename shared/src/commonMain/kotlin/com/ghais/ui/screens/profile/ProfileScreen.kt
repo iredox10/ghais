@@ -265,7 +265,8 @@ object ProfileScreen : Tab {
                         displayName = session?.name?.ifBlank { null } ?: userName,
                         email = session?.email,
                         isGuest = session == null,
-                        onClick = if (session == null) openLogin else ({ showEditProfile = true })
+                        onClick = if (session == null) openLogin else signOut,
+                        onEdit = if (session == null) null else ({ showEditProfile = true })
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(

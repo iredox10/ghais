@@ -66,6 +66,35 @@ class RenderMigrationTest {
         assertEquals(0, requests)
     }
 
+    @Test fun signOutClearsImmediatelyAndCannotClearALaterLogin() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        configure { req ->
+            if (req.method == HttpMethod.Delete) {
+                assertEquals("Bearer old", req.headers[HttpHeaders.Authorization])
+                entered.complete(Unit)
+                release.await()
+                401 to "{}"
+            } else {
+                assertTrue(req.url.encodedPath.endsWith("/auth/login"))
+                200 to fresh.replace("alice", "bob")
+            }
+        }
+        com.ghais.data.auth.AuthRepository.init()
+        val logout = launch { com.ghais.data.auth.AuthRepository.signOut().getOrThrow() }
+        entered.await()
+        assertNull(com.ghais.data.auth.AuthRepository.session.value)
+        assertNull(com.ghais.data.auth.AuthRepository.cachedSession.value)
+        assertNull(BackendHttp.tokens.value)
+        assertFalse(logout.isCompleted)
+        com.ghais.data.auth.AuthRepository.signIn("b@example.com", "password").getOrThrow()
+        release.complete(Unit)
+        logout.join()
+        assertEquals("bob", com.ghais.data.auth.AuthRepository.session.value?.userId)
+        assertEquals("bob", com.ghais.data.auth.AuthRepository.cachedSession.value?.userId)
+        assertEquals("bob", BackendHttp.tokens.value?.userId)
+    }
+
     @Test fun concurrentUnauthorizedRequestsRotateOnce() = runBlocking {
         var refreshes = 0
         var oldRequests = 0
