@@ -117,8 +117,8 @@ fun WeeklyMostHeardSection(
 data class HeardEntry(
     val slug: String,
     val nameEn: String,
-    /** Local play count; null for the global chart (counts stay server-side). */
-    val plays: Int? = null,
+    /** Count from the selected weekly source; null for older charts without counts. */
+    val plays: Long? = null,
 )
 
 /**
@@ -209,8 +209,8 @@ private fun PodiumPerson(
 }
 
 /** Compact plays copy for the podium: "6 plays" / "Most heard". */
-private fun playsShort(plays: Int?): String {
+private fun playsShort(plays: Long?): String {
     if (plays == null) return "Most heard"
-    if (plays == 1) return "1 play"
+    if (plays == 1L) return "1 play"
     return "$plays plays"
 }

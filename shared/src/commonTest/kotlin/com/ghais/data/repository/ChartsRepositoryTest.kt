@@ -115,6 +115,25 @@ class ChartsRepositoryTest {
     }
 
     @Test
+    fun testWeeklyCountsSurviveCacheAndLegacyCountsStayUnknown() = runBlocking {
+        engine.payload = """{
+          "${'$'}id": "global",
+          "topQaris7d": ["mishary", "husary"],
+          "topQariCounts7d": {"mishary": 3000000000, "husary": 2}
+        }"""
+        ChartsRepository.refresh()
+        val expected = mapOf("mishary" to 3_000_000_000L, "husary" to 2L)
+        assertEquals(expected, assertNotNull(ChartsRepository.snapshot.value).topQariCounts7d)
+        ChartsRepository.refresh()
+        assertEquals(expected, assertNotNull(ChartsRepository.snapshot.value).topQariCounts7d)
+        assertEquals(1, engine.urls.size)
+        assertEquals(
+            emptyMap(),
+            assertNotNull(ChartsRepository.parseChartsPayload(CHARTS_PAYLOAD)).topQariCounts7d,
+        )
+    }
+
+    @Test
     fun testOldPayloadWithoutWeeklyDefaultsEmpty() = runBlocking {
         ChartsRepository.resetForTest()
         ChartsRepository.configureHttpClient(HttpClient(engine))

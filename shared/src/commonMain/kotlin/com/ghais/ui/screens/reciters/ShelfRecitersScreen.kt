@@ -36,10 +36,8 @@ import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import com.ghais.data.repository.ChartsRepository
 import com.ghais.data.repository.FollowStore
 import com.ghais.data.repository.QuranDataRepository
-import com.ghais.data.repository.UserUsageRepository
 import com.ghais.data.repository.rememberBrowseReciters
 import com.ghais.domain.model.Reciter
 import com.ghais.domain.model.TrackItem
@@ -73,16 +71,6 @@ data class ShelfRecitersScreen(
         var searchQuery by remember { mutableStateOf("") }
         var searchExpanded by remember { mutableStateOf(false) }
         val followedSlugs by FollowStore.followedSlugs.collectAsState()
-        val chartsSnapshot by ChartsRepository.snapshot.collectAsState()
-        val usageHistory by UserUsageRepository.history.collectAsState()
-        val resolvedCounts = remember(playCounts, chartsSnapshot, usageHistory) {
-            val localCounts = usageHistory.groupingBy { it.reciterSlug }.eachCount()
-            buildMap {
-                localCounts.forEach { (slug, n) -> put(slug, n.toLong()) }
-                chartsSnapshot?.topQariCounts7d?.forEach { (slug, n) -> put(slug, n) }
-                playCounts.forEach { (slug, n) -> put(slug, n) }
-            }
-        }
 
         val browseReciters = rememberBrowseReciters()
         val reciters = remember(slugs, browseReciters) {
@@ -163,7 +151,7 @@ data class ShelfRecitersScreen(
                                         RankedMosaicTile(
                                             reciter = second,
                                             rank = 2,
-                                            playCount = resolvedCounts[second.slug],
+                                            playCount = playCounts[second.slug],
                                             circleSize = 86.dp,
                                             modifier = Modifier.weight(1f),
                                             onClick = { navigator.push(ReciterProfileScreen(second.slug)) }
@@ -173,7 +161,7 @@ data class ShelfRecitersScreen(
                                         RankedMosaicTile(
                                             reciter = first,
                                             rank = 1,
-                                            playCount = resolvedCounts[first.slug],
+                                            playCount = playCounts[first.slug],
                                             circleSize = 108.dp,
                                             modifier = Modifier
                                                 .weight(1.1f)
@@ -185,7 +173,7 @@ data class ShelfRecitersScreen(
                                         RankedMosaicTile(
                                             reciter = third,
                                             rank = 3,
-                                            playCount = resolvedCounts[third.slug],
+                                            playCount = playCounts[third.slug],
                                             circleSize = 86.dp,
                                             modifier = Modifier.weight(1f),
                                             onClick = { navigator.push(ReciterProfileScreen(third.slug)) }
@@ -198,7 +186,7 @@ data class ShelfRecitersScreen(
                             RankedMosaicTile(
                                 reciter = reciter,
                                 rank = rankOffset + idx,
-                                playCount = resolvedCounts[reciter.slug],
+                                playCount = playCounts[reciter.slug],
                                 circleSize = 84.dp,
                                 onClick = { navigator.push(ReciterProfileScreen(reciter.slug)) }
                             )

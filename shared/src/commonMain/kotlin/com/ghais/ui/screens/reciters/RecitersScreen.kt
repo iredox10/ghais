@@ -446,7 +446,7 @@ class RecitersScreen : Tab {
                                             else HeardEntry(
                                                 slug = reciter.slug,
                                                 nameEn = reciter.nameEn,
-                                                plays = top.plays
+                                                plays = top.plays.toLong()
                                             )
                                         }
                                         ?.takeIf { it.isNotEmpty() }
@@ -475,7 +475,7 @@ class RecitersScreen : Tab {
                                             else HeardEntry(
                                                 slug = reciter.slug,
                                                 nameEn = reciter.nameEn,
-                                                plays = null
+                                                plays = chartsSnapshot?.topQariCounts7d?.get(slug)?.takeIf { it > 0 }
                                             )
                                         }
                                         ?.takeIf { it.isNotEmpty() }
@@ -497,7 +497,10 @@ class RecitersScreen : Tab {
                                     rootNavigator?.push(ReciterProfileScreen(slug))
                                 },
                                 onPlay = { slug ->
-                                    val reciter = shelfBySlug[slug] ?: return@WeeklyMostHeardSection
+                                    val reciter = shelfBySlug[slug]
+                                        ?: shelfBySlug[slug.trim().lowercase()]
+                                        ?: QuranDataRepository.getBrowseReciterBySlug(slug)
+                                        ?: return@WeeklyMostHeardSection
                                     try {
                                         com.ghais.analytics.HookAnalytics.track(
                                             com.ghais.analytics.HookEvents.Event.MOMENT_PLAYED,
@@ -524,9 +527,13 @@ class RecitersScreen : Tab {
                                     rootNavigator?.push(
                                         ShelfRecitersScreen(
                                             title = "Weekly most heard",
-                                            subtitle = "Most heard across Ghaith",
+                                            subtitle = if (globalEntries.isNotEmpty()) "Most heard across Ghaith • last 7 days"
+                                                else "Most heard on this device • last 7 days",
                                             slugs = shownEntries.map { it.slug },
-                                            showRankedMosaic = true
+                                            showRankedMosaic = true,
+                                            playCounts = shownEntries.mapNotNull { entry ->
+                                                entry.plays?.let { entry.slug to it }
+                                            }.toMap()
                                         )
                                     )
                                 }

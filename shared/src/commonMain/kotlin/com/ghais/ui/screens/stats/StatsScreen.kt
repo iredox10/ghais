@@ -96,12 +96,14 @@ object StatsScreen : Screen {
 
         val qariPlayCounts = remember(history) {
             history.filter { it.reciterSlug.isNotBlank() && it.surahId in 1..114 }
-                .groupingBy { it.reciterSlug }
+                .groupingBy { it.reciterSlug.trim().lowercase() }
                 .eachCount()
         }
         val topQaris = remember(qariPlayCounts) {
             qariPlayCounts.map { (slug, plays) ->
-                val name = resolveFollowedQari(slug)?.reciter?.nameEn ?: slug
+                val name = resolveFollowedQari(slug)?.reciter?.nameEn
+                    ?: QuranDataRepository.getBrowseReciterBySlug(slug)?.nameEn
+                    ?: slug
                 Triple(slug, name, plays)
             }.sortedWith(
                 compareByDescending<Triple<String, String, Int>> { it.third }
@@ -980,7 +982,7 @@ private fun TopQariRow(
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "$plays surahs",
+                    text = if (plays == 1) "1 surah" else "$plays surahs",
                     color = GhaisNoir.Lavender,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
