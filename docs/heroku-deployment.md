@@ -1,5 +1,27 @@
 # Heroku and PostgreSQL
 
+## Public Ghaith pages and custom domain
+
+The backend serves public pages at `/ghaith`, `/ghaith/privacy`, and
+`/ghaith/terms`, independently of admin and mobile authentication. These also
+work on the existing Heroku hostname while custom DNS is being connected.
+
+On 2026-11-30, `iredox.tech` was added to Heroku app `ghaith` and automated
+certificate management was enabled. Its assigned DNS target is
+`computational-urial-avbnf0shfamec3ok1hwwy0g2.herokudns.com`.
+For Cloudflare, create a DNS-only CNAME at `@` pointing to that target;
+Cloudflare flattens apex CNAMEs. Keep proxying off while Heroku validates the
+domain and issues its certificate. Do not use fixed Heroku IP addresses.
+
+The domain still needs its registrar nameservers switched to the nameservers
+assigned to its Cloudflare zone. Preserve any existing DNS records when doing
+so. Google domain ownership verification and OAuth branding URLs can be
+completed after DNS and HTTPS work. Register `iredox.tech` as an authorized
+domain, with homepage `https://iredox.tech/ghaith`, privacy policy
+`https://iredox.tech/ghaith/privacy`, and terms `https://iredox.tech/ghaith/terms`.
+
+## Backend history
+
 The `ghaith` Heroku app runs the backend at `https://ghaith-c77c2426ed4d.herokuapp.com`. Heroku Postgres Essential-0 is attached. The root `package.json` and `Procfile` use Heroku's native Node buildpack; the release command applies the schema. Database connections verify the RDS certificate using `backend/certs/rds-global-bundle.pem`.
 
 The Android production endpoint targets the Heroku API. A debug APK was built and installed on the emulator. The GitHub chart workflow and its admin secret are configured, and a manual chart refresh succeeded. Automatic GitHub-to-Heroku deployment is not configured.
