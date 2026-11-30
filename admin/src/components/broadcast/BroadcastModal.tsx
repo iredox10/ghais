@@ -120,13 +120,13 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({ isOpen, onClose,
   return (
     <Modal isOpen={isOpen} onClose={handleClose} size="xl" title={null} showCloseButton={false}>
       {/* Custom Modal Header */}
-      <div className="flex items-center justify-between p-6 pb-4 border-b border-white/[0.08] bg-white/[0.02]">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+      <div className="flex items-center justify-between gap-2 p-4 sm:p-6 pb-4 border-b border-white/[0.08] bg-white/[0.02]">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="hidden sm:flex shrink-0 w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
             <Megaphone className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-semibold text-white tracking-tight flex items-center gap-2">
+            <h2 className="text-base sm:text-xl font-semibold text-white tracking-tight flex flex-wrap items-center gap-2">
               In-app Announcements
               <Badge variant="emerald" className="text-[10px] font-mono">In-app inbox</Badge>
             </h2>
@@ -137,13 +137,14 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({ isOpen, onClose,
         </div>
         <button
           onClick={handleClose}
+          aria-label="Close announcement dialog"
           className="rounded-xl p-2 text-white/40 hover:text-white hover:bg-white/10 transition-colors"
         >
           ✕
         </button>
       </div>
 
-      <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[75vh] overflow-y-auto">
+      <div className="p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[75vh] overflow-y-auto">
         {/* Left Column: Form Controls */}
         <div className="lg:col-span-7 space-y-5">
           {successResult ? (
@@ -275,7 +276,7 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({ isOpen, onClose,
           </div>
 
           {/* Smartphone Bezel Mockup */}
-          <div className="w-[260px] h-[480px] bg-[#0A0A0F] rounded-[36px] border-[4px] border-white/20 shadow-2xl relative p-4 flex flex-col overflow-hidden">
+          <div className="w-[260px] max-w-full h-[480px] bg-[#0A0A0F] rounded-[36px] border-[4px] border-white/20 shadow-2xl relative p-4 flex flex-col overflow-hidden">
             {/* Phone Speaker Notch */}
             <div className="absolute top-3 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full border border-white/10 flex items-center justify-center">
               <div className="w-8 h-1 bg-white/20 rounded-full" />

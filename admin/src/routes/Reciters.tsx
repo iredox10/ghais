@@ -328,9 +328,9 @@ export const Reciters: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
             <Mic2 className="w-6 h-6 text-emerald-400" />
             Reciters Directory & Performance
           </h1>
@@ -339,7 +339,7 @@ export const Reciters: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 self-start">
+        <div className="flex flex-wrap items-center gap-3 self-start">
           <button
             onClick={() => syncCatalogMutation.mutateAsync()}
             disabled={syncCatalogMutation.isPending}
@@ -410,7 +410,7 @@ export const Reciters: React.FC = () => {
       </div>
 
       <GlassCard className="p-6 flex flex-col gap-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-white/60 font-medium mr-1">Filter Riwayah:</span>
             {['All', 'Hafs', 'Warsh', 'Qaloon', 'Al-Duri', "Mu'allim"].map((chip) => {
@@ -470,7 +470,7 @@ export const Reciters: React.FC = () => {
                 </div>
               )}
               <div className="flex flex-col">
-                <span className="text-base font-bold text-white flex items-center gap-2">
+                <span className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                   {inspectedReciter.nameEn}
                   {inspectedReciter.verified && <span title="Verified Reciter"><CheckCircle2 className="w-4 h-4 text-cyan-400" /></span>}
                 </span>

@@ -135,7 +135,7 @@ export const Settings: React.FC = () => {
   return (
     <div className="flex flex-col gap-8 pb-12">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+        <h1 className="text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
           <SettingsIcon className="w-6 h-6 text-emerald-400" />
           Backend & Storage
         </h1>
@@ -146,24 +146,24 @@ export const Settings: React.FC = () => {
 
       {/* Cluster Health Banner */}
       <GlassCard className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 border-white/[0.12]">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500/20 to-white/5 border border-white/20 flex items-center justify-center text-emerald-400 shadow-specular">
             <Server className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-base font-bold text-white">Heroku PostgreSQL</span>
               <Badge variant={isLive ? 'emerald' : 'amber'} className="font-mono text-[10px]">
                 {isLive ? 'Live Sync Active' : 'Unavailable'}
               </Badge>
             </div>
-            <span className="text-xs text-white/50 font-mono mt-0.5">
+            <span className="text-xs text-white/50 font-mono mt-0.5 break-all">
               {health?.endpoint || 'https://ghaith-c77c2426ed4d.herokuapp.com'}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <a
             href="https://dashboard.heroku.com/apps"
             target="_blank"
@@ -179,7 +179,7 @@ export const Settings: React.FC = () => {
       {/* Cluster Telemetry & Performance Card */}
       <GlassCard className="p-6 flex flex-col gap-6 border-white/[0.12]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
               <Activity className="w-5 h-5" />
             </div>
@@ -284,7 +284,7 @@ export const Settings: React.FC = () => {
       {/* Audio CDN & Edge Cluster Status Card */}
       <GlassCard className="p-6 flex flex-col gap-6 border-white/[0.12]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
               <Radio className="w-5 h-5" />
             </div>
@@ -327,7 +327,7 @@ export const Settings: React.FC = () => {
                     <Zap className="w-3.5 h-3.5 text-amber-400" />
                     Ping Latency
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-white/40 text-[10px]">HTTP {server.httpStatus || 'ERR'}</span>
                     <span className="font-bold text-white text-sm">{server.pingMs} ms</span>
                   </div>
@@ -352,7 +352,7 @@ export const Settings: React.FC = () => {
         {/* Database & Target Info */}
         <GlassCard className="p-6 flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <span className="text-base font-semibold text-white flex items-center gap-2">
+            <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
               <Database className="w-4 h-4 text-cyan-400" />
               Target Project & Database
             </span>
@@ -378,7 +378,7 @@ export const Settings: React.FC = () => {
       <GlassCard className="p-6 flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-col">
-            <span className="text-base font-semibold text-white flex items-center gap-2">
+            <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
               <Layers className="w-4 h-4 text-purple-400" />
               Database Collections Schema
             </span>
@@ -426,7 +426,7 @@ export const Settings: React.FC = () => {
       <GlassCard className="p-6 flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-col">
-            <span className="text-base font-semibold text-white flex items-center gap-2">
+            <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
               <Zap className="w-4 h-4 text-amber-400" />
               Database Index & Query Health
             </span>
@@ -434,7 +434,7 @@ export const Settings: React.FC = () => {
               Inspecting performance indexes across all 17 PostgreSQL tables {isLoadingIndexes && '(Auditing indexes...)'}
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Badge variant="emerald" className="text-[10px] font-mono">
               6 Critical Indexes Audited
             </Badge>
@@ -504,7 +504,7 @@ export const Settings: React.FC = () => {
       {/* Export & Database Backup Center */}
       <GlassCard className="p-6 flex flex-col gap-6">
         <div className="flex flex-col gap-1">
-          <span className="text-base font-semibold text-white flex items-center gap-2">
+          <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
             <Download className="w-4 h-4 text-emerald-400" />
             Export & Database Backup Center
           </span>

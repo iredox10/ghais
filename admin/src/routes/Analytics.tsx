@@ -59,7 +59,7 @@ export const Analytics: React.FC = () => {
   return (
     <div className="flex flex-col gap-8 pb-12">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+        <h1 className="text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
           <BarChart3 className="w-6 h-6 text-emerald-400" />
           Listening Analytics & Quran Deep-Dive
         </h1>
@@ -72,7 +72,7 @@ export const Analytics: React.FC = () => {
       <GlassCard className="p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-base font-semibold text-white flex items-center gap-2">
+            <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
               <Sun className="w-4 h-4 text-amber-400" />
               24-Hour Recitation Activity Peaks
             </span>
@@ -185,7 +185,7 @@ export const Analytics: React.FC = () => {
         {/* Platform & OS Breakdown */}
         <GlassCard className="p-6 flex flex-col justify-between gap-4">
           <div className="flex flex-col">
-            <span className="text-base font-semibold text-white flex items-center gap-2">
+            <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
               <Smartphone className="w-4 h-4 text-cyan-400" />
               Device Distribution
             </span>

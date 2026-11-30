@@ -65,7 +65,7 @@ export const Dashboard: React.FC = () => {
       {/* Top Banner / Welcome */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2.5">
             Executive Command Center
             <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
               Live Stream
@@ -76,7 +76,7 @@ export const Dashboard: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/activity"
             className="px-3.5 py-2 text-xs rounded-xl bg-white/[0.05] hover:bg-white/[0.08] text-white border border-white/[0.1] shadow-specular transition-all flex items-center gap-2"
@@ -146,7 +146,7 @@ export const Dashboard: React.FC = () => {
         <GlassCard className="lg:col-span-2 p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
-              <span className="text-base font-semibold text-white flex items-center gap-2">
+              <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
                 Listening History (Last 7 Days)
               </span>
@@ -282,7 +282,7 @@ export const Dashboard: React.FC = () => {
                 key={reciter.slug}
                 className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.05] transition-all"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="text-xs font-mono font-bold text-white/30 w-4">{idx + 1}</span>
                   <div className="flex flex-col">
                     <span className="text-xs font-semibold text-white">{reciter.nameEn}</span>
@@ -319,7 +319,7 @@ export const Dashboard: React.FC = () => {
                 key={surah.id}
                 className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.05] transition-all"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="w-6 h-6 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-xs font-mono text-white/70">
                     {surah.id}
                   </span>
@@ -342,7 +342,7 @@ export const Dashboard: React.FC = () => {
         {/* Ambient Sound Mixer Usage */}
         <GlassCard className="p-6 flex flex-col gap-4">
           <div className="flex flex-col">
-            <span className="text-base font-semibold text-white flex items-center gap-2">
+            <span className="text-base font-semibold text-white flex flex-wrap items-center gap-2">
               <Volume2 className="w-4 h-4 text-indigo-400" />
               Ambient Sound Pairings
             </span>

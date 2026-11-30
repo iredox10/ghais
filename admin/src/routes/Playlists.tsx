@@ -352,9 +352,9 @@ export const Playlists: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-8 pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
             <ListMusic className="w-6 h-6 text-emerald-400" />
             Curated Playlists & Editorial Collections
           </h1>

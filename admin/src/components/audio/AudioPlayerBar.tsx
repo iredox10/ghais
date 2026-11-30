@@ -260,9 +260,9 @@ export const AudioPlayerBar: React.FC = () => {
   const isAnyAmbientActive = Object.values(ambientStates).some(Boolean);
 
   return (
-    <div className="fixed bottom-4 left-64 right-8 z-50 flex items-center justify-between px-6 py-3.5 bg-[#0a0a0c]/90 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl text-white transition-all duration-300">
+    <div className="audio-player fixed bottom-3 left-3 right-3 lg:left-[17rem] lg:right-6 z-40 flex flex-wrap xl:flex-nowrap items-center justify-between gap-3 p-3 sm:px-5 bg-[#0a0a0c]/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl text-white transition-all duration-300">
       {/* Track Info & Equalizer */}
-      <div className="flex items-center gap-4 min-w-[240px] max-w-[320px]">
+      <div className="flex items-center gap-3 min-w-0 flex-1 basis-1/2 xl:basis-auto xl:max-w-[280px]">
         <div className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 border border-emerald-500/30 text-emerald-400 shrink-0 shadow-inner">
           <Disc className={`w-5 h-5 ${isPlaying ? 'animate-spin' : ''}`} style={{ animationDuration: '4s' }} />
           {isPlaying && (
@@ -300,7 +300,7 @@ export const AudioPlayerBar: React.FC = () => {
       </div>
 
       {/* Controls & Scrubber */}
-      <div className="flex-1 flex flex-col items-center max-w-2xl px-6 gap-1.5">
+      <div className="order-3 xl:order-none w-full xl:w-auto xl:flex-1 flex flex-col items-center min-w-0 xl:max-w-2xl xl:px-4 gap-1.5">
         <div className="flex items-center gap-4">
           <button
             onClick={handleTogglePlay}
@@ -321,6 +321,7 @@ export const AudioPlayerBar: React.FC = () => {
             />
             <input
               type="range"
+              aria-label="Playback position"
               min={0}
               max={duration || 100}
               value={currentTime}
@@ -333,7 +334,7 @@ export const AudioPlayerBar: React.FC = () => {
       </div>
 
       {/* Speed Selector, Ambient Mixer, Volume & Close */}
-      <div className="flex items-center gap-4 min-w-[300px] justify-end">
+      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0 justify-end">
         {/* 2. Playback Speed Selector Dropdown */}
         <div className="relative">
           <button
@@ -398,7 +399,7 @@ export const AudioPlayerBar: React.FC = () => {
           </button>
 
           {isAmbientOpen && (
-            <div className="absolute bottom-full mb-2 right-0 w-72 bg-[#0a0a0c]/95 backdrop-blur-2xl border border-white/10 shadow-2xl rounded-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="fixed bottom-52 left-3 right-3 sm:absolute sm:bottom-full sm:left-auto sm:right-0 sm:w-72 mb-2 max-h-[55dvh] overflow-y-auto bg-[#0a0a0c]/95 backdrop-blur-2xl border border-white/10 shadow-2xl rounded-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
@@ -507,7 +508,7 @@ export const AudioPlayerBar: React.FC = () => {
           >
             {volume === 0 || isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
           </button>
-          <div className="relative w-20 h-1.5 bg-white/10 rounded-full overflow-hidden group cursor-pointer">
+          <div className="relative w-12 sm:w-20 h-1.5 bg-white/10 rounded-full overflow-hidden group cursor-pointer">
             <div
               className="absolute top-0 left-0 h-full bg-white/70 group-hover:bg-emerald-400 rounded-full transition-all"
               style={{ width: `${isMuted ? 0 : volume * 100}%` }}
@@ -527,7 +528,7 @@ export const AudioPlayerBar: React.FC = () => {
           </div>
         </div>
 
-        <div className="h-5 w-[1px] bg-white/10" />
+        <div className="hidden sm:block h-5 w-[1px] bg-white/10" />
 
         <button
           onClick={() => {

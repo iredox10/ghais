@@ -69,7 +69,7 @@ export const Surahs: React.FC = () => {
       cell: ({ row }) => {
         const s = row.original;
         return (
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <span className="text-xs font-semibold text-white flex items-center gap-1.5">
               {s.nameEn}
             </span>
@@ -146,9 +146,9 @@ export const Surahs: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
             <BookOpen className="w-6 h-6 text-emerald-400" />
             Surahs & Mushaf Explorer
           </h1>
@@ -161,12 +161,12 @@ export const Surahs: React.FC = () => {
         {/* Reciter Audio Switcher Dropdown */}
         <div className="flex items-center gap-2 bg-white/[0.04] border border-white/10 px-3 py-2 rounded-xl backdrop-blur-md self-start sm:self-auto">
           <Volume2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <span className="text-[10px] text-white/40 uppercase tracking-wider font-medium">Reciter Audio Switcher</span>
             <select
               value={selectedReciterId}
               onChange={(e) => setSelectedReciterId(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer py-0.5 pr-2"
+              className="bg-transparent w-full min-w-0 text-xs font-semibold text-white focus:outline-none cursor-pointer py-0.5 pr-2"
               title="Select Reciter Server"
             >
               {RECITERS.map((r) => (

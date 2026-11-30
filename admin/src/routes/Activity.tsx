@@ -177,7 +177,7 @@ export const Activity: React.FC = () => {
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2.5">
             <Radio className="w-6 h-6 text-emerald-400 animate-pulse" />
             Recent Listener Activity
           </h1>
