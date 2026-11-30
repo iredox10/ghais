@@ -169,9 +169,11 @@ object QuranDataRepository {
      * exact grouping the browse list uses.
      */
     internal fun personKeyFor(reciter: Reciter): String {
-        val slug = reciter.slug.trim().lowercase()
-        return RECITER_PERSON_ALIASES[slug] ?: slug
+        return personKeyForSlug(reciter.slug)
     }
+
+    internal fun personKeyForSlug(slug: String): String =
+        slug.trim().lowercase().let { RECITER_PERSON_ALIASES[it] ?: it }
 
     /**
      * The single [getBrowseReciters] row for the human behind [slug],

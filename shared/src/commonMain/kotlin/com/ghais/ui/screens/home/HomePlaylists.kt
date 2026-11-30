@@ -70,9 +70,9 @@ fun HomePlaylistsRow(
         downloadedKeys.count { key -> key.count { it == '/' } == 1 }
     }
 
-    val epochDay = HifzListeningPlannerStore.currentEpochDay()
-    val activePlan = remember(listeningPlans) {
-        listeningPlans.firstOrNull { it.enabled } ?: listeningPlans.firstOrNull()
+    val epochDay = com.ghais.ui.screens.stats.rememberStatsEpochDay()
+    val activePlan = remember(listeningPlans, epochDay) {
+        todaysHomePlan(listeningPlans, epochDay)
     }
     val planProgress = activePlan?.dailyProgressFraction(epochDay) ?: 0f
     val planCompleted = activePlan != null && planProgress >= 1f
@@ -166,6 +166,13 @@ fun HomePlaylistsRow(
             )
         }
     }
+}
+
+internal fun todaysHomePlan(
+    plans: List<com.ghais.data.repository.HifzListeningPlan>, epochDay: Long
+): com.ghais.data.repository.HifzListeningPlan? {
+    val eligible = plans.filter { it.enabled && it.isWithinDuration(epochDay) }
+    return eligible.firstOrNull { !it.isDayCompleted(epochDay) } ?: eligible.firstOrNull()
 }
 
 @Composable

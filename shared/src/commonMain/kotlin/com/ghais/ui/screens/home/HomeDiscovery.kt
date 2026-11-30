@@ -73,7 +73,6 @@ import kotlin.time.Clock
  */
 
 private const val THIRTY_DAYS_MS = 30L * 86_400_000L
-private const val MILLIS_PER_DAY = 86_400_000L
 
 // ---------------------------------------------------------------------------
 // (a) Your Daily Mix — one hero card + play button
@@ -82,8 +81,8 @@ private const val MILLIS_PER_DAY = 86_400_000L
 /**
  * Deterministic daily hero from the user's most-played qaris.
  *
- * Rebuild key is `remember(daySeed, topQaris)`: the same epoch day + the
- * same top-qari order always yields the same mix. Tap queues the mix via
+ * Rebuilds when the day, top qaris, heard-track set, or catalog changes.
+ * Playback-position updates alone keep the mix stable. Tap queues the mix via
  * [AudioEngine.playQueue] and pushes NowPlaying through [onOpenPlayer]
  * (mirrors the Continue-listening / Library editorial playback pattern).
  * Hidden when the mix is empty (catalog unavailable).
@@ -92,7 +91,7 @@ private const val MILLIS_PER_DAY = 86_400_000L
 fun HomeDailyMixShelf(onOpenPlayer: () -> Unit) {
     val history by UserUsageRepository.history.collectAsState()
     val cloudCatalog by ReciterCloudCache.cloudReciters.collectAsState()
-    val daySeed = Clock.System.now().toEpochMilliseconds() / MILLIS_PER_DAY
+    val daySeed = com.ghais.ui.screens.stats.rememberStatsEpochDay()
     val topQaris = remember(history) {
         try {
             UserUsageRepository.topQariSlugs(5)
@@ -100,12 +99,9 @@ fun HomeDailyMixShelf(onOpenPlayer: () -> Unit) {
             emptyList()
         }
     }
-    val mix = remember(daySeed, topQaris, cloudCatalog) {
+    val played = remember(history) { homeMixPlayedTracks(history) }
+    val mix = remember(daySeed, topQaris, played, cloudCatalog) {
         try {
-            val played = history.mapNotNull { item ->
-                val slug = item.reciterSlug.trim()
-                if (slug.isEmpty() || item.surahId !in 1..114) null else slug to item.surahId
-            }.toSet()
             DailyMix.build(
                 topQariSlugs = topQaris,
                 playedSurahIds = played,
@@ -381,14 +377,15 @@ fun HomeTopQarisShelf(
 fun HomeNewFromFollowedShelf(onPlay: (EditorialPlaylist) -> Unit) {
     val playlists by EditorialRepository.playlists.collectAsState()
     val followed by FollowStore.followedSlugs.collectAsState()
-    val fresh = remember(playlists, followed) {
+    val epochDay = com.ghais.ui.screens.stats.rememberStatsEpochDay()
+    val fresh = remember(playlists, followed, epochDay) {
         try {
             if (followed.isEmpty()) {
                 emptyList()
             } else {
                 val sinceMs = Clock.System.now().toEpochMilliseconds() - THIRTY_DAYS_MS
                 EditorialRepository.newSince(sinceMs)
-                    .filter { playlist -> playlist.qariSlugs.any { it in followed } }
+                    .filter { playlist -> homeReleaseMatchesFollows(playlist, followed) }
             }
         } catch (_: Exception) {
             emptyList()
@@ -406,6 +403,17 @@ fun HomeNewFromFollowedShelf(onPlay: (EditorialPlaylist) -> Unit) {
         }
     }
     Spacer(Modifier.height(18.dp))
+}
+
+internal fun homeMixPlayedTracks(history: List<com.ghais.data.seed.JumpBackInItem>): Set<Pair<String, Int>> =
+    history.mapNotNull { item ->
+        val slug = item.reciterSlug.trim().lowercase()
+        if (slug.isEmpty() || item.surahId !in 1..114) null else slug to item.surahId
+    }.toSet()
+
+internal fun homeReleaseMatchesFollows(playlist: EditorialPlaylist, followed: Set<String>): Boolean {
+    val people = followed.map { QuranDataRepository.personKeyForSlug(it) }.filter { it.isNotBlank() }.toSet()
+    return playlist.qariSlugs.any { QuranDataRepository.personKeyForSlug(it) in people }
 }
 
 /** Glass playlist plate mirroring the Collections tile recipe. */
