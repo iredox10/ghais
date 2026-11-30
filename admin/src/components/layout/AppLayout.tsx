@@ -8,13 +8,22 @@ import { BroadcastModal } from '../broadcast/BroadcastModal';
 import { AudioPlayerProvider, useAudioPlayer } from '../../context/AudioPlayerContext';
 import { ThemeProvider } from '../../context/ThemeContext';
 import { AudioPlayerBar } from '../audio/AudioPlayerBar';
+import { Modal } from '../ui/Modal';
 
 const AppInnerLayout: React.FC = () => {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
+  const [isNavigationOpen, setIsNavigationOpen] = useState(false);
   const navigate = useNavigate();
   const audio = useAudioPlayer();
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => { if (desktop.matches) setIsNavigationOpen(false); };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
 
   useEffect(() => {
     let gPressed = false;
@@ -39,7 +48,7 @@ const AppInnerLayout: React.FC = () => {
       }
 
       // Do not trigger single letter shortcuts if typing in an input
-      if (isInput) return;
+      if (isInput || target?.isContentEditable || target?.closest('button, a, [role="button"]')) return;
 
       // ? key (Shift + / or key === '?')
       if (e.key === '?' || (e.shiftKey && e.key === '/')) {
@@ -134,19 +143,26 @@ const AppInnerLayout: React.FC = () => {
   }, [navigate, audio]);
 
   return (
-    <div className="flex min-h-screen bg-[#050506] text-white relative">
+    <div className="app-shell flex min-h-dvh bg-[#050506] text-white relative">
       {/* Sidebar */}
-      <Sidebar />
+      <div className="hidden lg:block shrink-0"><Sidebar /></div>
+      <Modal isOpen={isNavigationOpen} onClose={() => setIsNavigationOpen(false)} title="Navigation"
+        className="!w-[85vw] !max-w-xs !h-dvh !max-h-none !rounded-none"
+        overlayClassName="!items-stretch !justify-start !p-0">
+        <Sidebar mobile onNavigate={() => setIsNavigationOpen(false)} />
+      </Modal>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-28">
         <Header
+          onOpenNavigation={() => setIsNavigationOpen(true)}
+          navigationOpen={isNavigationOpen}
           onOpenSearch={() => setIsCommandPaletteOpen(true)}
           onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
           onOpenBroadcast={() => setIsBroadcastModalOpen(true)}
         />
 
-        <main className="flex-1 min-w-0 p-4 xl:p-8 overflow-y-auto">
+        <main className="app-main flex-1 min-w-0 p-3 sm:p-6 xl:p-8">
           {/* Subtle Ambient Radial Glow */}
           <div 
             className="pointer-events-none fixed top-0 right-1/4 w-[600px] h-[300px] blur-[140px] rounded-full transition-all duration-500" 

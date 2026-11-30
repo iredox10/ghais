@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Bell, RefreshCw, Palette, Check, Megaphone, LogOut } from 'lucide-react';
+import { Search, Bell, RefreshCw, Palette, Check, Megaphone, LogOut, Menu } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { clearStoredAuthToken } from '../../api/adminClient';
@@ -7,12 +7,14 @@ import { adminQueryKeys } from '../../lib/queryClient';
 import { useTheme, ACCENTS, AccentTheme } from '../../context/ThemeContext';
 
 export interface HeaderProps {
+  onOpenNavigation?: () => void;
+  navigationOpen?: boolean;
   onOpenSearch?: () => void;
   onOpenShortcuts?: () => void;
   onOpenBroadcast?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenShortcuts, onOpenBroadcast }) => {
+export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, navigationOpen = false, onOpenSearch, onOpenShortcuts, onOpenBroadcast }) => {
   const [timeStr, setTimeStr] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isAccentDropdownOpen, setIsAccentDropdownOpen] = useState(false);
@@ -42,9 +44,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenShortcuts, o
   };
 
   return (
-    <header className="h-16 gap-3 px-4 xl:px-8 border-b border-white/[0.08] bg-[#050506]/70 backdrop-blur-xl flex items-center justify-between sticky top-0 z-20">
+    <header className="app-header min-h-16 gap-2 p-3 sm:px-6 xl:px-8 border-b border-white/[0.08] bg-[#050506]/95 backdrop-blur-xl flex flex-wrap lg:flex-nowrap items-center justify-between sticky top-0 z-20">
+      <button type="button" onClick={onOpenNavigation} aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={navigationOpen}
+        className="lg:hidden shrink-0 p-2.5 rounded-xl border border-white/10 hover:bg-white/10"><Menu className="w-5 h-5" /></button>
       {/* Global Inset Search */}
-      <div className="flex items-center gap-3 flex-1 min-w-0 max-w-sm">
+      <div className="flex items-center gap-3 flex-1 min-w-0 lg:max-w-sm">
         <div
           onClick={onOpenSearch}
           className="relative w-full cursor-pointer group"
@@ -54,7 +58,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenShortcuts, o
           <input
             type="text"
             readOnly
-            placeholder="Search listeners, reciters, surahs, playlists..."
+            aria-label="Search admin"
+            placeholder="Search the app…"
             className="w-full pl-9 pr-14 py-1.5 text-xs bg-black/40 border border-white/[0.08] rounded-xl text-white/80 placeholder-white/40 focus:outline-none hover:border-white/20 group-hover:border-white/20 transition-all font-sans cursor-pointer"
           />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -66,10 +71,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenShortcuts, o
       </div>
 
       {/* Right Controls & Info */}
-      <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+      <div className="header-actions flex w-full sm:w-auto shrink-0 items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
         {/* Accent Glow Picker Dropdown */}
         <div className="relative">
           <button
+            aria-label="Customize theme"
             onClick={() => setIsAccentDropdownOpen(prev => !prev)}
             title="Customize Theme Accent & Glow"
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-white/80 transition-all cursor-pointer"
@@ -146,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenShortcuts, o
           onClick={onOpenShortcuts}
           aria-label="Keyboard shortcuts"
           title="Keyboard Shortcuts (?)"
-          className="p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/[0.06] border border-white/[0.06] hover:border-white/[0.1] transition-all flex items-center justify-center font-mono text-xs w-9 h-9"
+          className="hidden lg:flex p-2 rounded-xl text-white/60 hover:text-white hover:bg-white/[0.06] border border-white/[0.06] hover:border-white/[0.1] transition-all items-center justify-center font-mono text-xs w-9 h-9"
         >
           ?
         </button>
@@ -170,7 +176,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch, onOpenShortcuts, o
 
         {/* Admin Profile Pill */}
         <div className="flex items-center gap-2.5 pl-3 border-l border-white/[0.08]">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[var(--accent-primary)]/30 to-white/20 border border-white/20 flex items-center justify-center text-white text-xs font-semibold shadow-specular">
+          <div className="hidden sm:flex w-8 h-8 rounded-full bg-gradient-to-tr from-[var(--accent-primary)]/30 to-white/20 border border-white/20 items-center justify-center text-white text-xs font-semibold shadow-specular">
             AD
           </div>
           <div className="hidden 2xl:flex flex-col text-left">

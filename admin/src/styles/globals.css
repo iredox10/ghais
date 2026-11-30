@@ -11,6 +11,25 @@ body {
   background-attachment: fixed;
 }
 
+/* Keep wide data inside its own scroll region instead of widening the app. */
+.app-shell { width: 100%; }
+.app-main :where(div, section, article, form) { min-width: 0; }
+.app-main :where(h1, h2, p) { overflow-wrap: anywhere; }
+.app-main h1 > svg { flex-shrink: 0; }
+.app-main .grid > * { min-width: 0; }
+.app-main :where(input, select, textarea) { max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent-primary, #34d399); outline-offset: 3px; }
+
+@media (max-width: 639px) {
+  .app-main h1 { font-size: 1.25rem; line-height: 1.4; }
+  .app-header button, .audio-player button { min-height: 44px; min-width: 44px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+  .app-shell:has(.audio-player) .app-main { padding-bottom: 230px; }
+  [role="dialog"] :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+  [role="dialog"] :where(div, form, section) { min-width: 0; }
+  [role="dialog"] :where(p, h2, pre) { overflow-wrap: anywhere; }
+}
+
 /* Subtle Film Grain Effect */
 body::before {
   content: "";

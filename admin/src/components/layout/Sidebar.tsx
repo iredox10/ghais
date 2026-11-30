@@ -29,15 +29,16 @@ const NAV_ITEMS = [
   { label: 'PostgreSQL Config', href: '/settings', icon: Settings },
 ];
 
-export const Sidebar: React.FC = () => {
+export const Sidebar: React.FC<{ mobile?: boolean; onNavigate?: () => void }> = ({ mobile = false, onNavigate }) => {
   const routerState = useRouterState();
-  const currentPath = routerState.location.pathname;
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const currentPath = routerState.location.pathname.slice(base.length) || '/';
   const { data: health } = useHealth();
 
   const isLive = health?.mode === 'live' && health?.databaseConnected;
 
   return (
-    <aside className="w-64 h-screen sticky top-0 flex flex-col justify-between p-4 border-r border-white/[0.08] bg-[#07070A]/80 backdrop-blur-2xl z-30 select-none">
+    <aside aria-label="Main navigation" className={`${mobile ? 'w-full' : 'w-64 h-dvh sticky top-0 overflow-y-auto'} flex flex-col justify-between gap-8 p-4 border-r border-white/[0.08] bg-[#07070A]/80 backdrop-blur-2xl z-30 select-none`}>
       <div className="flex flex-col gap-6">
         {/* Logo Section */}
         <div className="px-2 pt-2">
@@ -57,6 +58,9 @@ export const Sidebar: React.FC = () => {
               <Link
                 key={item.href}
                 to={item.href}
+                activeOptions={{ exact: true }}
+                onClick={onNavigate}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${
                   isActive
                     ? 'bg-gradient-to-b from-white/15 to-white/5 text-white border border-white/20 shadow-specular'

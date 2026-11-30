@@ -106,7 +106,7 @@ export const Modal: React.FC<ModalProps> = ({
       aria-modal="true"
       aria-label={typeof title === 'string' ? title : 'Dialog'}
       className={cn(
-        'fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fade-in',
+        'fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto animate-fade-in',
         'bg-black/75 backdrop-blur-md',
         overlayClassName
       )}
@@ -120,7 +120,7 @@ export const Modal: React.FC<ModalProps> = ({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          'relative w-full min-h-0 max-h-[calc(100dvh-3rem)] flex flex-col rounded-2xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.22)]',
+          'relative w-full min-w-0 min-h-0 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col rounded-2xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.22)]',
           'bg-gradient-to-b from-[#17171C]/90 to-[#0F0F14]/95',
           'border border-white/10 border-t-white/25',
           'backdrop-blur-2xl animate-modal-in text-white',
@@ -133,7 +133,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         {/* Header if title or close button */}
         {(title || showCloseButton) && (
-          <div className="shrink-0 flex items-start justify-between p-6 pb-4 border-b border-white/[0.06]">
+          <div className="shrink-0 flex items-start justify-between p-4 sm:p-6 pb-4 border-b border-white/[0.06]">
             <div className="space-y-1 pr-6">
               {title && (
                 <h2 className="text-xl font-semibold tracking-tight text-white/95">

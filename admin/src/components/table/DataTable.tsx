@@ -325,7 +325,7 @@ export function DataTable<TData, TValue = unknown>({
           )}
 
           {/* Right Toolbar Slot (Actions & Column Toggle) */}
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex flex-wrap items-end gap-2.5 sm:ml-auto min-w-0">
             {toolbarContent}
 
             {/* Column Visibility Menu */}
@@ -386,7 +386,7 @@ export function DataTable<TData, TValue = unknown>({
         )}
       >
         <div className="overflow-x-auto w-full" tabIndex={0} role="region" aria-label={tableLabel ?? 'Scrollable data table'}>
-          <table aria-label={tableLabel} className={cn('w-full text-left border-collapse caption-bottom', tableClassName)}>
+          <table aria-label={tableLabel} className={cn('w-full min-w-[640px] text-left border-collapse caption-bottom', tableClassName)}>
             {/* Table Header with Ghais Noir glass styling */}
             <thead className="sticky top-0 z-10 bg-noir-top/90 backdrop-blur-md border-b border-white/[0.08]">
               {table.getHeaderGroups().map((headerGroup) => (
