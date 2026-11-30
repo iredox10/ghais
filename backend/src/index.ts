@@ -8,6 +8,7 @@ import jobRoutes from './routes/jobs.js';
 import { portraitRoutes } from './portraits.js';
 import { mountAdmin } from './admin.js';
 import { editorialRoutes } from './routes/editorial.js';
+import { publicSiteRoutes } from './publicSite.js';
 
 const app = Fastify({ logger: true });
 await app.register(cors, { origin: true });
@@ -20,6 +21,7 @@ if (process.env.ADMIN_ENABLED === 'true') {
 }
 
 app.get('/healthz', async () => ({ status: 'ok' }));
+await app.register(publicSiteRoutes);
 
 await app.register(authRoutes, { prefix: '/v1/auth' });
 await app.register(googleRoutes, { prefix: '/v1/auth/google' });
