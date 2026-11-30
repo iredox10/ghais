@@ -20,6 +20,8 @@ object AuthRepository {
     val session = _session.asStateFlow()
     private val _cachedSession = MutableStateFlow<AuthSession?>(null)
     val cachedSession = _cachedSession.asStateFlow()
+    /** Local signed-in identity remains valid for offline use until sign-out or server rejection. */
+    val currentSession: AuthSession? get() = _session.value ?: _cachedSession.value
     private val _authChecked = MutableStateFlow(false)
     val authChecked = _authChecked.asStateFlow()
 
@@ -30,6 +32,7 @@ object AuthRepository {
         }
         BackendHttp.init()
         _cachedSession.value = BackendHttp.tokens.value?.asSession()
+        _session.value = _cachedSession.value
         // Startup readiness means local identity has loaded. Server validation
         // runs independently so a slow connection never gates guest/offline UI.
         _authChecked.value = true

@@ -287,14 +287,32 @@ object SyncTriggers {
         // genuine offline→online transitions — login itself is owned by the
         // pull above, and store rebinding stays there too.
         scope.launch {
-            var wasOnline = true
+            var wasOnline = NetworkMonitor.isOnline.value
             NetworkMonitor.isOnline.collect { online ->
                     if (online && !wasOnline) {
+                        // Brief settle so Android DNS/TLS is ready right after
+                        // ConnectivityManager.onAvailable fires.
+                        delay(1500L)
+                        if (!NetworkMonitor.isOnline.value) {
+                            wasOnline = false
+                            return@collect
+                        }
                         AuthRepository.refreshSession()
-                        if (AuthRepository.session.value != null) {
+                        val synced = if (AuthRepository.session.value != null) {
                             SyncEngine.syncNow()
+                            true
                         } else {
                             SyncEngine.syncGuestDataIfEligible()
+                        }
+                        if (!synced && NetworkMonitor.isOnline.value) {
+                            delay(10_000L)
+                            if (NetworkMonitor.isOnline.value) {
+                                if (AuthRepository.session.value != null) {
+                                    SyncEngine.syncNow()
+                                } else {
+                                    SyncEngine.syncGuestDataIfEligible()
+                                }
+                            }
                         }
                     }
                     wasOnline = online

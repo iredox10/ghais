@@ -224,9 +224,9 @@ class QuranPlaybackService : MediaSessionService() {
         com.ghais.player.AmbientPlayerBridge.init(applicationContext)
         try {
             com.ghais.data.auth.AuthRepository.init()
-            com.ghais.data.auth.AuthRepository.cachedSession.value?.userId?.let {
-                FavoritesStore.setOwner(it)
-            }
+            val owner = com.ghais.data.auth.AuthRepository.currentSession?.userId ?: "local"
+            FavoritesStore.setOwner(owner)
+            com.ghais.data.repository.UserUsageRepository.setOwner(owner)
         } catch (_: Exception) { }
         val playbackContext = applicationContext
         PlayerBridge.onPlayRequested = { start(playbackContext) }

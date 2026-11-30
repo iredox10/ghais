@@ -24,7 +24,16 @@ object Query {
     fun select(fields: List<String>) = make("select", values = fields.map { JsonPrimitive(it) })
 }
 
-class Databases(private val accessTokenOverride: String? = null) {
+class Databases(
+    private val accessTokenOverride: String? = null,
+    private val isActive: () -> Boolean = { true },
+) {
+    private suspend fun request(method: HttpMethod, path: String, body: JsonElement? = null,
+                                queries: List<String> = emptyList(), expectedUserId: String? = null): String {
+        if (!isActive()) throw BackendException(409, "Account changed before request.")
+        return BackendHttp.request(method, path, body, queries = queries,
+            expectedUserId = expectedUserId, overrideToken = accessTokenOverride)
+    }
     private fun path(databaseId: String, collectionId: String, documentId: String? = null): String =
         "/databases/${databaseId.encodeURLPathPart()}/collections/${collectionId.encodeURLPathPart()}/documents" +
             (documentId?.let { "/${it.encodeURLPathPart()}" } ?: "")
@@ -32,19 +41,19 @@ class Databases(private val accessTokenOverride: String? = null) {
     private fun document(obj: JsonObject) = Document(obj.getValue("\$id").jsonPrimitive.content,
         obj.filterKeys { !it.startsWith('$') }.mapNotNull { (key, value) -> decode(value)?.let { key to it } }.toMap(), obj["\$createdAt"]?.jsonPrimitive?.content.orEmpty())
     suspend fun listDocuments(databaseId: String, collectionId: String, queries: List<String> = emptyList()): DocumentList {
-        val obj = Json.parseToJsonElement(BackendHttp.request(HttpMethod.Get, path(databaseId, collectionId), queries = queries, overrideToken = accessTokenOverride)).jsonObject
+        val obj = Json.parseToJsonElement(request(HttpMethod.Get, path(databaseId, collectionId), queries = queries)).jsonObject
         return DocumentList(obj.getValue("documents").jsonArray.map { document(it.jsonObject) })
     }
     suspend fun getDocument(databaseId: String, collectionId: String, documentId: String, expectedUserId: String? = null) =
-        document(BackendHttp.request(HttpMethod.Get, path(databaseId, collectionId, documentId), expectedUserId = expectedUserId, overrideToken = accessTokenOverride))
+        document(request(HttpMethod.Get, path(databaseId, collectionId, documentId), expectedUserId = expectedUserId))
     suspend fun createDocument(databaseId: String, collectionId: String, documentId: String, data: Map<String, Any?>, expectedUserId: String? = null) =
-        document(BackendHttp.request(HttpMethod.Post, path(databaseId, collectionId), buildJsonObject {
+        document(request(HttpMethod.Post, path(databaseId, collectionId), buildJsonObject {
             put("documentId", documentId); put("data", encode(data))
-        }, expectedUserId = expectedUserId, overrideToken = accessTokenOverride))
+        }, expectedUserId = expectedUserId))
     suspend fun updateDocument(databaseId: String, collectionId: String, documentId: String, data: Map<String, Any?>) =
-        document(BackendHttp.request(HttpMethod.Patch, path(databaseId, collectionId, documentId), buildJsonObject { put("data", encode(data)) }, overrideToken = accessTokenOverride))
+        document(request(HttpMethod.Patch, path(databaseId, collectionId, documentId), buildJsonObject { put("data", encode(data)) }))
     suspend fun deleteDocument(databaseId: String, collectionId: String, documentId: String) {
-        BackendHttp.request(HttpMethod.Delete, path(databaseId, collectionId, documentId), overrideToken = accessTokenOverride)
+        request(HttpMethod.Delete, path(databaseId, collectionId, documentId))
     }
 }
 

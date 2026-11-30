@@ -249,6 +249,7 @@ object UserUsageRepository {
 
     private var ownerPrefix = ""
     private var currentOwnerId = "local"
+    internal val ownerId: String get() = currentOwnerId
 
     private fun k(key: String): String =
         if (ownerPrefix.isEmpty()) key else ownerPrefix + key

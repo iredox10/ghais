@@ -35,6 +35,8 @@ class RenderMigrationTest {
         entered.await()
         assertTrue(com.ghais.data.auth.AuthRepository.authChecked.value)
         assertEquals("alice", com.ghais.data.auth.AuthRepository.cachedSession.value?.userId)
+        assertEquals("alice", com.ghais.data.auth.AuthRepository.session.value?.userId)
+        assertNull(com.ghais.data.auth.GuestTelemetrySession.ensureSession())
         assertFalse(validation.isCompleted)
         release.complete(Unit)
         validation.join()
@@ -66,6 +68,28 @@ class RenderMigrationTest {
         assertEquals(0, requests)
     }
 
+    @Test fun offlineStartupKeepsSignedInIdentityAndCannotOpenGuestSession() = runBlocking {
+        var requests = 0
+        configure { requests++; throw Exception("Network is offline") }
+        com.ghais.data.auth.AuthRepository.refreshSession()
+        assertEquals("alice", com.ghais.data.auth.AuthRepository.session.value?.userId)
+        assertEquals("alice", com.ghais.data.auth.AuthRepository.currentSession?.userId)
+        assertEquals(old, BackendHttp.tokens.value)
+        val beforeGuest = requests
+        assertNull(com.ghais.data.auth.GuestTelemetrySession.ensureSession())
+        assertEquals(beforeGuest, requests, "An offline account must never register a guest")
+    }
+
+    @Test fun temporaryRefreshFailureKeepsAccountButRejectedRefreshClearsIt() = runBlocking {
+        for (status in listOf(503, 401)) {
+            configure { req -> if (req.url.encodedPath.endsWith("/auth/refresh")) status to "{}" else 401 to "{}" }
+            com.ghais.data.auth.AuthRepository.refreshSession()
+            if (status == 503) assertEquals("alice", com.ghais.data.auth.AuthRepository.currentSession?.userId)
+            else assertNull(com.ghais.data.auth.AuthRepository.currentSession)
+            client?.close()
+        }
+    }
+
     @Test fun signOutClearsImmediatelyAndCannotClearALaterLogin() = runBlocking {
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
@@ -93,6 +117,28 @@ class RenderMigrationTest {
         assertEquals("bob", com.ghais.data.auth.AuthRepository.session.value?.userId)
         assertEquals("bob", com.ghais.data.auth.AuthRepository.cachedSession.value?.userId)
         assertEquals("bob", BackendHttp.tokens.value?.userId)
+    }
+
+    @Test fun signOutOfflineStillClearsLocalIdentity() = runBlocking {
+        configure { throw Exception("Network is offline") }
+        com.ghais.data.auth.AuthRepository.init()
+        com.ghais.data.auth.AuthRepository.signOut().getOrThrow()
+        assertNull(com.ghais.data.auth.AuthRepository.currentSession)
+        assertNull(BackendHttp.tokens.value)
+    }
+
+    @Test fun guestDocumentWritesStopAsSoonAsTheAccountChanges() = runBlocking {
+        var requests = 0
+        configure { requests++; 200 to """{"${'$'}id":"event"}""" }
+        var active = true
+        val db = Databases(accessTokenOverride = "guest-token", isActive = { active })
+        db.createDocument("ghais", "play_events", "event", emptyMap())
+        active = false
+        try {
+            db.createDocument("ghais", "play_events", "event", emptyMap())
+            fail("An inactive guest must not upload account data")
+        } catch (e: BackendException) { assertEquals(409, e.code) }
+        assertEquals(1, requests)
     }
 
     @Test fun concurrentUnauthorizedRequestsRotateOnce() = runBlocking {

@@ -81,7 +81,7 @@ object GuestTelemetrySession {
      * or `null` if a real account is active or authentication is unavailable.
      */
     suspend fun ensureSession(forceRefresh: Boolean = false): TokenBundle? = mutex.withLock {
-        if (AuthRepository.session.value != null) return@withLock null
+        if (AuthRepository.currentSession != null) return@withLock null
         if (!BackendConfig.isConfigured()) return@withLock null
 
         val auth = loadOrCreateAuth()
@@ -92,13 +92,13 @@ object GuestTelemetrySession {
             val refreshed = tryRefresh(existing.refreshToken)
             if (refreshed != null) {
                 saveAuth(auth.copy(tokens = refreshed))
-                return@withLock refreshed
+                return@withLock refreshed.takeIf { AuthRepository.currentSession == null }
             }
         }
 
         val bundle = tryRegisterOrLogin(auth.email, auth.password) ?: return@withLock null
         saveAuth(auth.copy(tokens = bundle))
-        bundle
+        bundle.takeIf { AuthRepository.currentSession == null }
     }
 
     private suspend fun tryRefresh(refreshToken: String): TokenBundle? = try {

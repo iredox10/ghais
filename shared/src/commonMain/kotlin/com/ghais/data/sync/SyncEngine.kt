@@ -579,6 +579,9 @@ object SyncEngine {
         runCollection(PLAY_EVENTS) {
             uploadPlayEvents()
         }
+        runCollection(APP_EVENTS) {
+            uploadAppEvents()
+        }
         clean
     }
 
@@ -590,6 +593,13 @@ object SyncEngine {
         val userId = AuthRepository.session.value?.userId ?: return
         uploadPlayEventsFor(databases(), logOwnerId = userId, remoteUserId = userId) {
             AuthRepository.session.value?.userId == userId
+        }
+        // Also flush any offline/pre-auth play events queued under "local" so
+        // nothing recorded offline before sign-in is stranded from the admin site.
+        if (userId != "local") {
+            uploadPlayEventsFor(databases(), logOwnerId = "local", remoteUserId = userId) {
+                AuthRepository.session.value?.userId == userId
+            }
         }
     }
 
@@ -686,17 +696,18 @@ object SyncEngine {
      */
     suspend fun syncGuestDataIfEligible(): Boolean {
         if (!BackendConfig.isConfigured()) return false
-        if (AuthRepository.session.value != null) return false
+        if (AuthRepository.currentSession != null || UserUsageRepository.ownerId != "local") return false
         if (!NetworkMonitor.isOnline.value) return false
         if (!guestSyncLock.tryLock()) return false
         return try {
             withContext(Dispatchers.Default) {
                 var guest = com.ghais.data.auth.GuestTelemetrySession.ensureSession() ?: return@withContext false
-                var guestDb = Databases(accessTokenOverride = guest.accessToken)
+                val stillGuest = { AuthRepository.currentSession == null && UserUsageRepository.ownerId == "local" }
+                var guestDb = Databases(accessTokenOverride = guest.accessToken, isActive = stillGuest)
                 val guestId = guest.userId
-                val stillGuest = { AuthRepository.session.value == null }
 
                 suspend fun runGuestCollection(name: String, block: suspend (Databases) -> Unit): Boolean {
+                    if (!stillGuest()) return false
                     return try {
                         block(guestDb)
                         true
@@ -705,7 +716,7 @@ object SyncEngine {
                             val refreshed = com.ghais.data.auth.GuestTelemetrySession.ensureSession(forceRefresh = true)
                             if (refreshed != null) {
                                 guest = refreshed
-                                guestDb = Databases(accessTokenOverride = refreshed.accessToken)
+                                guestDb = Databases(accessTokenOverride = refreshed.accessToken, isActive = stillGuest)
                                 try {
                                     block(guestDb)
                                     return true
