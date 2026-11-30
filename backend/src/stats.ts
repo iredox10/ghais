@@ -19,7 +19,11 @@ export function mergeListeningStats(previous: Record<string, any>, patch: Record
   const old = devices[incoming.device] || {};
   devices[incoming.device] = { seconds: Math.max(number(old.seconds), number(incoming.seconds)), plays: maxPlays(old.plays || {}, incoming.plays || {}) };
   const deltaSeconds = Object.values(devices).reduce((sum: number, value: any) => sum + number(value.seconds), 0);
-  const baselineSeconds = state ? number(state.baselineSeconds) : Math.max(number(previous.total_seconds), number(patch.total_seconds) - number(incoming.seconds));
+  // Restored/pre-sign-in listening can arrive after the first device upload.
+  // Subtract every known device delta so an echoed server total is not added twice.
+  const baselineSeconds = state
+    ? Math.max(number(state.baselineSeconds), number(patch.total_seconds) - deltaSeconds)
+    : Math.max(number(previous.total_seconds), number(patch.total_seconds) - number(incoming.seconds));
   const baselinePlays = state?.baselinePlays || maxPlays(parse(previous.surah_plays), subtract(parse(patch.surah_plays), incoming.plays || {}));
   const plays = { ...baselinePlays };
   for (const value of Object.values(devices) as any[]) for (const [id, count] of Object.entries(value.plays || {})) plays[id] = number(plays[id]) + number(count);
