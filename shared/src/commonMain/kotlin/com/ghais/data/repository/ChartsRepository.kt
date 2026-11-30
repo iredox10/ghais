@@ -69,6 +69,8 @@ object ChartsRepository {
 
     private const val KEY_SNAPSHOT = "charts_snapshot_json"
     private const val KEY_FETCHED_AT = "charts_fetched_at_ms"
+    private const val KEY_CACHE_FORMAT = "charts_cache_format"
+    private const val CACHE_FORMAT = 2
 
     @Serializable
     data class ChartsSnapshot(
@@ -198,6 +200,7 @@ object ChartsRepository {
         try {
             cacheSettings.remove(KEY_SNAPSHOT)
             cacheSettings.remove(KEY_FETCHED_AT)
+            cacheSettings.remove(KEY_CACHE_FORMAT)
         } catch (_: Exception) {
         }
     }
@@ -207,7 +210,9 @@ object ChartsRepository {
     private fun loadCached(): CachedCharts? = try {
         val raw = cacheSettings.getStringOrNull(KEY_SNAPSHOT) ?: return null
         val fetchedAt = cacheSettings.getLongOrNull(KEY_FETCHED_AT) ?: return null
-        CachedCharts(json.decodeFromString(ChartsSnapshot.serializer(), raw), fetchedAt)
+        // Keep old rankings visible offline, but refresh pre-count caches immediately once online.
+        val compatible = cacheSettings.getIntOrNull(KEY_CACHE_FORMAT) == CACHE_FORMAT
+        CachedCharts(json.decodeFromString(ChartsSnapshot.serializer(), raw), if (compatible) fetchedAt else 0L)
     } catch (_: Exception) {
         null
     }
@@ -221,6 +226,7 @@ object ChartsRepository {
         try {
             cacheSettings.putString(KEY_SNAPSHOT, json.encodeToString(snapshot))
             cacheSettings.putLong(KEY_FETCHED_AT, fetchedAt)
+            cacheSettings.putInt(KEY_CACHE_FORMAT, CACHE_FORMAT)
         } catch (_: Exception) {
         }
     }
