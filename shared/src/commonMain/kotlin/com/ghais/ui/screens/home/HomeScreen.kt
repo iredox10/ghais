@@ -17,10 +17,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,6 +46,8 @@ import com.ghais.domain.model.DEVOTIONAL_TRACK_SLUG
 import com.ghais.domain.model.DevotionKind
 import com.ghais.domain.model.DevotionalItem
 import com.ghais.domain.model.TrackItem
+import com.ghais.domain.model.Reciter
+import com.ghais.domain.model.ReciterCatalog
 import com.ghais.flags.HookFlags
 import com.ghais.player.AudioEngine
 import com.ghais.ui.components.noir.IconWell
@@ -116,17 +122,26 @@ object HomeScreen : Tab {
                     val isPlaying by AudioEngine.isPlaying.collectAsState()
                     val playingTrack by AudioEngine.currentTrack.collectAsState()
                     if (latest != null) {
+                        var historyError by remember(latest) { mutableStateOf(false) }
+                        val openHistory = {
+                            resumeHistoryEntry(
+                                entry = latest,
+                                openPlayer = { rootNavigator?.push(NowPlayingScreen()) },
+                                openDevotion = { rootNavigator?.push(DevotionPlayerScreen(itemId = it)) },
+                                onUnavailable = { historyError = true }
+                            )
+                        }
                         val heroSubtitle = latest.subtitle.trim()
                         val heroPlaying = if (latest.reciterSlug == DEVOTIONAL_TRACK_SLUG) {
                             isPlaying && playingTrack?.reciterSlug == DEVOTIONAL_TRACK_SLUG &&
                                 playingTrack?.surahNameEn == latest.title
                         } else {
                             // Compare the canonical reciter slug, not the (possibly aliased) stored one.
-                            val heroReciter = QuranDataRepository.getReciterBySlug(latest.reciterSlug)
-                            isPlaying &&
+                            val heroReciter = resolveHomeHistoryReciter(latest.reciterSlug)
+                            heroReciter != null && isPlaying &&
                                 playingTrack?.surahId == latest.surahId &&
                                 playingTrack?.reciterSlug == heroReciter.slug &&
-                                (latest.ayahNo <= 0 || playingTrack?.ayahNo == latest.ayahNo)
+                                playingTrack?.ayahNo == latest.ayahNo
                         }
                         HomePlumHero(
                             eyebrow = "Jump back in",
@@ -149,18 +164,20 @@ object HomeScreen : Tab {
                                 if (heroPlaying) {
                                     AudioEngine.pause()
                                 } else {
-                                    resumeHistoryEntry(
-                                        entry = latest,
-                                        openPlayer = { rootNavigator?.push(NowPlayingScreen()) },
-                                        openDevotion = { itemId ->
-                                            rootNavigator?.push(DevotionPlayerScreen(itemId = itemId))
-                                        }
-                                    )
+                                    openHistory()
                                 }
                             },
-                            onOpen = { rootNavigator?.push(NowPlayingScreen()) },
+                            onOpen = openHistory,
                             onSeeAll = { rootNavigator?.push(HistoryScreen) }
                         )
+                        if (historyError) {
+                            AlertDialog(
+                                onDismissRequest = { historyError = false },
+                                title = { Text("Recitation unavailable") },
+                                text = { Text("This saved recitation is no longer available. Choose another reciter from the Reciters tab.") },
+                                confirmButton = { TextButton(onClick = { historyError = false }) { Text("OK") } }
+                            )
+                        }
                         Spacer(Modifier.height(20.dp))
                     }
                 }
@@ -297,16 +314,20 @@ private fun rememberJumpBackInHeroImage(entry: JumpBackInItem): String {
  * [resumeDevotionalHistoryEntry] instead, and opens the devotional reader, which
  * is the surface that knows how to show and play that collection.
  */
-private fun resumeHistoryEntry(
+internal fun resumeHistoryEntry(
     entry: JumpBackInItem,
     openPlayer: () -> Unit,
     openDevotion: (String) -> Unit,
+    onUnavailable: () -> Unit,
 ) {
     if (entry.reciterSlug == DEVOTIONAL_TRACK_SLUG) {
         resumeDevotionalHistoryEntry(entry, openDevotion)
         return
     }
-    val reciter = QuranDataRepository.getReciterBySlug(entry.reciterSlug)
+    val reciter = resolveHomeHistoryReciter(entry.reciterSlug) ?: run {
+        onUnavailable()
+        return
+    }
     // Memorize (Ayah) mode: resume straight into the Ayah-by-Ayah player at the saved ayah.
     if (entry.ayahNo > 0) {
         val currentTrack = AudioEngine.currentTrack.value
@@ -335,7 +356,7 @@ private fun resumeHistoryEntry(
     // Never queue a surah this reciter never recorded (known-404 URL):
     // restrict the queue to available surahs only.
     val surahs = QuranDataRepository.getSurahs().filter { reciter.isSurahAvailable(it.id) }
-    if (surahs.isEmpty()) return // "not recorded by this reciter" — do nothing.
+    if (surahs.isEmpty()) { onUnavailable(); return }
     val allTracks = surahs.map { s ->
         TrackItem(
             reciterSlug = reciter.slug,
@@ -366,7 +387,8 @@ private fun resumeHistoryEntry(
     val currentTrack = AudioEngine.currentTrack.value
     val isCurrent = currentTrack != null &&
         currentTrack.surahId == entry.surahId &&
-        currentTrack.reciterSlug == reciter.slug
+        currentTrack.reciterSlug == reciter.slug && currentTrack.ayahNo == 0 &&
+        !AudioEngine.isAyahMode.value
 
     when {
         isCurrent && AudioEngine.isPlaying.value -> openPlayer()
@@ -383,6 +405,15 @@ private fun resumeHistoryEntry(
             openPlayer()
         }
     }
+}
+
+/** Preserve a known recording's identity; aliases may resolve, missing voices never borrow a fallback. */
+internal fun resolveHomeHistoryReciter(slug: String): Reciter? {
+    val clean = slug.trim().lowercase().takeIf { it.isNotEmpty() } ?: return null
+    val exact = QuranDataRepository.getReciters().filter { it.slug.equals(clean, ignoreCase = true) }
+    return exact.firstOrNull { it.catalog == ReciterCatalog.MP3QURAN }
+        ?: exact.firstOrNull()
+        ?: QuranDataRepository.getBrowseReciterBySlug(clean)
 }
 
 /**
