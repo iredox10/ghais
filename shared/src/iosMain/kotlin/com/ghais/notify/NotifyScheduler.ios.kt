@@ -9,9 +9,7 @@ package com.ghais.notify
  * platform branches.
  */
 actual object NotifyScheduler : Notifier {
-    actual override fun scheduleDaily(hour: Int, minute: Int, channel: String) {
-        // No-op on iOS (see above).
-    }
+    actual override fun scheduleDaily(hour: Int, minute: Int, channel: String): Boolean = false
 
     actual override fun cancel(channel: String) {
         // No-op on iOS (see above).

@@ -294,6 +294,17 @@ object SchedulesStore {
         }
     }
 
+    /** Confirm durable storage before acknowledging a new reminder to the user. */
+    internal fun isPersisted(schedule: RecitationSchedule): Boolean = try {
+        matchesStoredSchedule(schedule, settings.getStringOrNull(key(KEY_SCHEDULES)))
+    } catch (_: Exception) { false }
+
+    internal fun matchesStoredSchedule(schedule: RecitationSchedule, stored: String?): Boolean = try {
+        stored?.let {
+            json.decodeFromString<List<RecitationSchedule>>(it).any { saved -> saved == schedule }
+        } ?: false
+    } catch (_: Exception) { false }
+
     private fun saveAndRefresh(sorted: List<RecitationSchedule>) {
         try {
             settings.putString(key(KEY_SCHEDULES), json.encodeToString(sorted))

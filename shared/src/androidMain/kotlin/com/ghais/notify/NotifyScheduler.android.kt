@@ -20,15 +20,18 @@ import com.ghais.data.repository.SchedulesStore
  * id — flagged as a follow-up for that file's owner (A8 is new-files-only).
  */
 actual object NotifyScheduler : Notifier {
-    actual override fun scheduleDaily(hour: Int, minute: Int, channel: String) {
-        try {
+    actual override fun scheduleDaily(hour: Int, minute: Int, channel: String): Boolean {
+        return try {
+            val notificationsEnabled = com.ghais.data.auth.ActivityHolder.current()?.let {
+                androidx.core.app.NotificationManagerCompat.from(it).areNotificationsEnabled()
+            } ?: false
             val id = channelScheduleId(channel)
             val existing = try {
                 SchedulesStore.get(id)
             } catch (_: Exception) {
                 null
             }
-            SchedulesStore.add(
+            val saved = SchedulesStore.add(
                 RecitationSchedule(
                     id = id,
                     hour = hour.coerceIn(0, 23),
@@ -41,7 +44,9 @@ actual object NotifyScheduler : Notifier {
                     enabled = true,
                 ),
             )
+            SchedulesStore.isPersisted(saved) && notificationsEnabled
         } catch (_: Exception) {
+            false
         }
     }
 

@@ -206,8 +206,8 @@ fun isStreakAtRisk(lastActiveEpochDay: Long, todayEpochDay: Long, devotionDays: 
  * [NotifyScheduler]; app code depends only on this interface.
  */
 interface Notifier {
-    /** Schedule (or reschedule) a daily fire at [hour]:[minute] for [channel]. */
-    fun scheduleDaily(hour: Int, minute: Int, channel: String)
+    /** True when the platform accepts and stores a daily reminder request. */
+    fun scheduleDaily(hour: Int, minute: Int, channel: String): Boolean
 
     /** Cancel any scheduled fire for [channel]. Never throws. */
     fun cancel(channel: String)
@@ -227,6 +227,6 @@ interface Notifier {
  *   scope — same documented boundary).
  */
 expect object NotifyScheduler : Notifier {
-    override fun scheduleDaily(hour: Int, minute: Int, channel: String)
+    override fun scheduleDaily(hour: Int, minute: Int, channel: String): Boolean
     override fun cancel(channel: String)
 }

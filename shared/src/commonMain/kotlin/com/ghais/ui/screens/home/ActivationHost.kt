@@ -25,6 +25,8 @@ import com.ghais.data.repository.OnboardingStore
 import com.ghais.data.repository.UserUsageRepository
 import com.ghais.notify.NotifyChannel
 import com.ghais.notify.NotifyScheduler
+import com.ghais.notify.Notifier
+import com.ghais.ui.screens.profile.glass.ScheduleTimeField
 import com.ghais.personal.buildMajlisTracks
 import com.ghais.personal.resolveMajlisReciter
 import com.ghais.player.AudioEngine
@@ -210,6 +212,9 @@ fun ActivationHost(
     }
 
     var reminderAsked by remember { mutableStateOf(ReminderAskStore.asked()) }
+    var reminderHour by remember { mutableStateOf(20) }
+    var reminderMinute by remember { mutableStateOf(0) }
+    var reminderError by remember { mutableStateOf(false) }
     // Day-1 drip: after the 2nd listen, offer a habitual-hour reminder once.
     // Guest-safe, opt-in, dismissable forever.
     val showReminderAsk = !reminderAsked && !isCold && history.size >= 2
@@ -224,23 +229,32 @@ fun ActivationHost(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "One quiet nudge at your listening hour. Never more.",
+                    text = "Choose a time for one daily reminder.",
                     color = GhaisNoir.TextTertiary,
                     fontSize = 13.sp
                 )
+                Spacer(Modifier.height(12.dp))
+                ScheduleTimeField(reminderHour, reminderMinute) { hour, minute ->
+                    reminderHour = hour
+                    reminderMinute = minute
+                    reminderError = false
+                }
+                if (reminderError) {
+                    Text(
+                        text = "Reminder not ready. Check notification permissions and try again.",
+                        color = GhaisNoir.TextPrimary,
+                        fontSize = 13.sp
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ChromePillButton(
                         text = "Remind me",
                         onClick = {
-                            try {
-                                NotifyScheduler.scheduleDaily(
-                                    20, 0, NotifyChannel.DEVOTION_REMINDER
-                                )
-                            } catch (_: Exception) {
+                            reminderError = !saveHomeReminder(NotifyScheduler, reminderHour, reminderMinute) {
+                                ReminderAskStore.markAsked()
+                                reminderAsked = true
                             }
-                            ReminderAskStore.markAsked()
-                            reminderAsked = true
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -272,3 +286,9 @@ fun ActivationHost(
         )
     }
 }
+
+internal fun saveHomeReminder(notifier: Notifier, hour: Int, minute: Int, onSaved: () -> Unit): Boolean = try {
+    notifier.scheduleDaily(hour, minute, NotifyChannel.DEVOTION_REMINDER).also { saved ->
+        if (saved) onSaved()
+    }
+} catch (_: Exception) { false }
