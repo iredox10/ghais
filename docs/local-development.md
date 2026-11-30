@@ -54,3 +54,13 @@ npm run smoke:local
 ```
 
 Google sign-in requires a Google account on the emulator/device and matching Google OAuth configuration; the local test account uses email/password.
+
+The Android OAuth client must use package `com.ghais.android` and the signing
+certificate of the installed APK. The older `com.ghais` client does not match
+this app. On 2026-11-30, an additional Android client was registered for the
+current local signing certificate (`38:A5:C0:61:99:EB:6C:1B:1C:4B:D8:56:05:CC:85:DC:FC:CB:2C:90`).
+The app still requests ID tokens for the existing Web client ID, which must
+match Heroku's `GOOGLE_WEB_CLIENT_ID`; do not replace it with the Android client ID.
+The Google consent audience is now External / Testing. Until the branding
+configuration is completed and Google enables production publishing, add each
+test Google account under Google Auth Platform → Audience → Test users.
