@@ -13,9 +13,11 @@ For Cloudflare, create a DNS-only CNAME at `@` pointing to that target;
 Cloudflare flattens apex CNAMEs. Keep proxying off while Heroku validates the
 domain and issues its certificate. Do not use fixed Heroku IP addresses.
 
-The domain still needs its registrar nameservers switched to the nameservers
-assigned to its Cloudflare zone. Preserve any existing DNS records when doing
-so. Google domain ownership verification and OAuth branding URLs can be
+The Cloudflare Free zone now contains the DNS-only apex CNAME and Google's
+ownership-verification TXT record. Its assigned nameservers are
+`sreeni.ns.cloudflare.com` and `tim.ns.cloudflare.com`. The domain still needs
+its Get.tech registrar nameservers switched to those two nameservers. The scan
+found no existing DNS records to import. Google domain ownership verification and OAuth branding URLs can be
 completed after DNS and HTTPS work. Register `iredox.tech` as an authorized
 domain, with homepage `https://iredox.tech/ghaith`, privacy policy
 `https://iredox.tech/ghaith/privacy`, and terms `https://iredox.tech/ghaith/terms`.
