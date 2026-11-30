@@ -56,3 +56,38 @@ test('profile reports database errors rather than inventing empty data', async (
     assert.equal((await fetch(`${url}/api/users/u1`)).status,500);
   });
 });
+
+test('guest accounts are labeled consistently in directory and profile', async () => {
+  const guest = {id:'guest-user', name:'Guest Listener', email:'guest-device@guest.ghaith.app', provider:'email', stats:{total_seconds:27000}, schedules_count:0, playlists_count:0};
+  const pool = {query:async sql => ({rows:sql.startsWith('SELECT COUNT') ? [{total:1}] : sql.includes('FROM users u') ? [guest] : []})};
+  const databases = {listDocuments:async (_db, collection) => ({documents:collection === 'listening_stats' ? [guest.stats] : []})};
+  const userStore = {get:async()=>guest};
+  await withServer({...base,pool,databases,userStore}, async url => {
+    const directory = await (await fetch(`${url}/api/users`)).json();
+    assert.equal(directory.users[0].provider,'guest');
+    assert.equal(directory.users[0].totalMinutes,450);
+    const profile = await (await fetch(`${url}/api/users/guest-user`)).json();
+    assert.equal(profile.user.provider,'guest');
+    assert.equal(profile.user.totalMinutes,450);
+    assert.equal(profile.stats.totalHours,7.5);
+  });
+});
+
+test('account filters and sorting apply before pagination and reject invalid SQL input', async () => {
+  const queries=[];
+  const pool={query:async(sql,args)=>{queries.push({sql,args});return {rows:sql.startsWith('SELECT COUNT')?[{total:0}]:[]};}};
+  await withServer({...base,pool},async url=>{
+    const response=await fetch(`${url}/api/users?account=registered&sort=totalMinutes&direction=desc&offset=50`);
+    assert.equal(response.status,200);
+    assert.ok(queries.every(q=>q.sql.includes('AND NOT (LOWER(u.email)')));
+    const page=queries.find(q=>q.args.length===3);
+    assert.match(page.sql,/ORDER BY CASE WHEN st.doc->>'total_seconds'.* DESC NULLS LAST, u.id DESC LIMIT \$2 OFFSET \$3/);
+    assert.deepEqual(page.args,['%%',50,50]);
+    queries.length=0;
+    assert.equal((await fetch(`${url}/api/users?account=guest&sort=schedulesCount`)).status,200);
+    assert.ok(queries.every(q=>q.sql.includes('AND (LOWER(u.email)')));
+    for(const query of ['account=invalid','sort=constructor','sort=totalMinutes%3BDROP%20TABLE%20users','direction=sideways']) {
+      assert.equal((await fetch(`${url}/api/users?${query}`)).status,400);
+    }
+  });
+});

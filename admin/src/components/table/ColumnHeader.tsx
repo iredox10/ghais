@@ -49,7 +49,7 @@ export function ColumnHeader<TData, TValue>({
         type="button"
         onClick={handleSort}
         className={cn(
-          'group inline-flex items-center gap-1.5 rounded-md px-2 py-1 -ml-2 text-xs font-semibold uppercase tracking-wider transition-all duration-150 select-none cursor-pointer',
+          'group inline-flex items-center gap-1.5 rounded-md px-2 py-1 -ml-2 text-xs font-semibold uppercase tracking-wider transition-all duration-150 select-none cursor-pointer whitespace-nowrap',
           'hover:bg-white/[0.06] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ghais-emerald/50',
           isSorted
             ? 'text-ghais-emerald font-bold'

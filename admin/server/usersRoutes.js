@@ -1,17 +1,36 @@
 import { Query } from './query.js';
 
+const guestAccount = "(LOWER(u.email) LIKE '%@guest.ghaith.app' OR COALESCE(u.provider,'email') = 'guest')";
+const statsNumber = key => `CASE WHEN st.doc->>'${key}' ~ '^[0-9]+([.][0-9]+)?$' THEN (st.doc->>'${key}')::numeric ELSE 0 END`;
+const sortColumns = {
+  name: "LOWER(COALESCE(NULLIF(TRIM(u.name),''), u.email, u.id))",
+  provider: `CASE WHEN ${guestAccount} THEN 'guest' ELSE u.provider END`,
+  totalMinutes: statsNumber('total_seconds'),
+  daysStreak: statsNumber('days_streak'),
+  uniqueSurahs: statsNumber('unique_surahs'),
+  schedulesCount: 'schedules_count',
+  lastActive: 'last_active',
+};
+
 // These routes use bounded SQL pagination for the directory and scoped queries
 // for each profile; counts must never depend on a global sample of documents.
 export function registerUsersRoutes(app, { pool, databases, databaseId, userStore, listHistoryDocs, historyTs, parseTrack }) {
   app.get('/api/users', async (req, res) => {
     const limit = Number(req.query.limit ?? 50), offset = Number(req.query.offset ?? 0);
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0 || search.length > 200) {
+    const account = req.query.account ?? 'all';
+    const sort = req.query.sort ?? '';
+    const direction = req.query.direction ?? 'asc';
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0 || search.length > 200 ||
+      !['all', 'registered', 'guest'].includes(account) ||
+      (sort !== '' && !Object.hasOwn(sortColumns, sort)) || !['asc', 'desc'].includes(direction)) {
       return res.status(400).json({ error: 'Invalid pagination or search.' });
     }
     try {
       const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-      const filter = "($1 = '%%' OR u.name ILIKE $1 OR u.email ILIKE $1 OR u.id ILIKE $1)";
+      const filter = "($1 = '%%' OR u.name ILIKE $1 OR u.email ILIKE $1 OR u.id ILIKE $1)" +
+        (account === 'guest' ? ` AND ${guestAccount}` : account === 'registered' ? ` AND NOT ${guestAccount}` : '');
+      const order = sort ? `${sortColumns[sort]} ${direction.toUpperCase()} NULLS LAST, u.id DESC` : 'u.created_at DESC, u.id DESC';
       const [count, result] = await Promise.all([
         pool.query(`SELECT COUNT(*)::int AS total FROM users u WHERE ${filter}`, [pattern]),
         pool.query(`SELECT u.id, u.name, u.email, u.provider, u.created_at,
@@ -23,7 +42,7 @@ export function registerUsersRoutes(app, { pool, databases, databaseId, userStor
             ELSE h.created_at END) FROM history h WHERE h.owner = u.id) AS last_active
           FROM users u
           LEFT JOIN LATERAL (SELECT doc FROM listening_stats WHERE owner = u.id ORDER BY updated_at DESC, id DESC LIMIT 1) st ON true
-          WHERE ${filter} ORDER BY u.created_at DESC, u.id DESC LIMIT $2 OFFSET $3`, [pattern, limit, offset]),
+          WHERE ${filter} ORDER BY ${order} LIMIT $2 OFFSET $3`, [pattern, limit, offset]),
       ]);
       const users = result.rows.map(row => userSummary(row));
       return res.json({ total: count.rows[0].total, users, limit, offset });
@@ -77,10 +96,10 @@ export function registerUsersRoutes(app, { pool, databases, databaseId, userStor
           playedTime: historyTs(h) ? new Date(historyTs(h)).toLocaleString() : 'Time unavailable', surahNumber: surahId };
       });
       const totalMinutes = Math.round(numeric(st.total_seconds) / 60);
-      return res.json({ user: { id, name: record.name || record.email?.split('@')[0] || 'Listener', email: record.email || '', provider: record.provider || 'email',
+      return res.json({ user: { id, ...identity(record),
         createdAt: record.$createdAt, totalMinutes, daysStreak: numeric(st.days_streak), uniqueSurahs: numeric(st.unique_surahs), schedulesCount: schedules.length, playlistsCount: playlists.length,
         lastActive: histRes.documents.length && historyTs(histRes.documents[0]) ? new Date(historyTs(histRes.documents[0])).toISOString() : '' },
-        stats: { totalHours: Math.round(totalMinutes / 60), streak: numeric(st.days_streak), topReciter: '—', favoriteSurah: '—', preferredAmbient: '—' }, schedules, playlists, history });
+        stats: { totalHours: Math.round(numeric(st.total_seconds) / 3600 * 100) / 100, streak: numeric(st.days_streak), topReciter: '—', favoriteSurah: '—', preferredAmbient: '—' }, schedules, playlists, history });
     } catch (error) {
       console.error('Error fetching listener profile:', error.message);
       return res.status(500).json({ error: 'Could not load listener profile.' });
@@ -89,10 +108,13 @@ export function registerUsersRoutes(app, { pool, databases, databaseId, userStor
 }
 
 function numeric(value) { const n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; }
+function identity(record) {
+  const guest = record.provider === 'guest' || record.email?.toLowerCase().endsWith('@guest.ghaith.app');
+  return { name: record.name?.trim() || record.email?.split('@')[0] || 'Listener', email: record.email || '', provider: guest ? 'guest' : record.provider || 'email' };
+}
 function userSummary(row) {
   const st = row.stats || {};
-  return { id: row.id, name: row.name?.trim() || row.email?.split('@')[0] || 'Listener', email: row.email || '',
-    provider: row.provider || 'email', createdAt: row.created_at, totalMinutes: Math.round(numeric(st.total_seconds) / 60),
+  return { id: row.id, ...identity(row), createdAt: row.created_at, totalMinutes: Math.round(numeric(st.total_seconds) / 60),
     daysStreak: numeric(st.days_streak), uniqueSurahs: numeric(st.unique_surahs), schedulesCount: row.schedules_count,
     playlistsCount: row.playlists_count, lastActive: row.last_active ? new Date(row.last_active).toISOString() : '' };
 }

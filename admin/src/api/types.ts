@@ -96,6 +96,12 @@ export interface UsersResponse {
   users: User[];
 }
 
+export interface UserDirectoryOptions {
+  account?: 'all' | 'registered' | 'guest';
+  sort?: string;
+  direction?: 'asc' | 'desc';
+}
+
 export interface UserStats {
   totalHours: number;
   streak: number;

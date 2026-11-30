@@ -30,6 +30,9 @@ test('listener pages, scoped counts and activity work against PostgreSQL', {skip
     let response=await fetch(`${base}/api/users?search=${tag}&limit=50&offset=50`);assert.equal(response.status,200);let data=await response.json();assert.equal(data.total,101);assert.equal(data.users.length,50);
     response=await fetch(`${base}/api/users?search=${id}%40example.test`); data=await response.json();assert.equal(data.total,1);assert.equal(data.users[0].schedulesCount,1);assert.equal(data.users[0].playlistsCount,1);assert.equal(data.users[0].totalMinutes,10);assert.equal(data.users[0].lastActive,'2024-01-01T00:00:00.000Z');
     response=await fetch(`${base}/api/users/${id}`);assert.equal(response.status,200);data=await response.json();assert.equal(data.playlists[0].tracks,1);assert.equal(data.schedules.length,1);
+    await pool.query("INSERT INTO users (id,email,name) VALUES ($1,$2,'Guest Listener')",[`${tag}guest`,`${tag}@guest.ghaith.app`]);
+    response=await fetch(`${base}/api/users?search=${tag}&account=registered&sort=totalMinutes&direction=desc`);data=await response.json();assert.equal(response.status,200);assert.equal(data.total,101);assert.equal(data.users[0].id,id);assert.equal(data.users.length,50);
+    response=await fetch(`${base}/api/users?search=${tag}&account=guest`);data=await response.json();assert.equal(response.status,200);assert.equal(data.total,1);assert.equal(data.users[0].provider,'guest');
     response=await fetch(`${base}/api/activity`);assert.equal(response.status,200);data=await response.json();
     assert.equal(data.activities.filter(a=>a.id.startsWith(`schedule:${tag}`)).length,1);
     assert.equal(data.activities.find(a=>a.id===`follow:${tag}f`).reciter,'alafasy');

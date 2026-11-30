@@ -146,7 +146,7 @@ const AppInnerLayout: React.FC = () => {
           onOpenBroadcast={() => setIsBroadcastModalOpen(true)}
         />
 
-        <main className="flex-1 p-8 overflow-y-auto">
+        <main className="flex-1 min-w-0 p-4 xl:p-8 overflow-y-auto">
           {/* Subtle Ambient Radial Glow */}
           <div 
             className="pointer-events-none fixed top-0 right-1/4 w-[600px] h-[300px] blur-[140px] rounded-full transition-all duration-500" 

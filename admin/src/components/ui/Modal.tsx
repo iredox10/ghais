@@ -41,6 +41,33 @@ export const Modal: React.FC<ModalProps> = ({
   overlayClassName,
 }) => {
   const [mounted, setMounted] = React.useState(false);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!isOpen || !mounted) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'))
+      .filter(element => element.getClientRects().length > 0);
+    (focusable()[0] ?? panel).focus({ preventScroll: true });
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const elements = focusable();
+      const first = elements[0], last = elements[elements.length - 1];
+      if (!first) { event.preventDefault(); panel.focus(); return; }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    panel.addEventListener('keydown', trapFocus);
+    return () => {
+      panel.removeEventListener('keydown', trapFocus);
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [isOpen, mounted]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -90,8 +117,10 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={cn(
-          'relative w-full rounded-2xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.22)]',
+          'relative w-full min-h-0 max-h-[calc(100dvh-3rem)] flex flex-col rounded-2xl overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.22)]',
           'bg-gradient-to-b from-[#17171C]/90 to-[#0F0F14]/95',
           'border border-white/10 border-t-white/25',
           'backdrop-blur-2xl animate-modal-in text-white',
@@ -104,7 +133,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         {/* Header if title or close button */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-6 pb-4 border-b border-white/[0.06]">
+          <div className="shrink-0 flex items-start justify-between p-6 pb-4 border-b border-white/[0.06]">
             <div className="space-y-1 pr-6">
               {title && (
                 <h2 className="text-xl font-semibold tracking-tight text-white/95">
@@ -132,7 +161,7 @@ export const Modal: React.FC<ModalProps> = ({
         )}
 
         {/* Main Content */}
-        {children}
+        <div className="min-h-0 overflow-y-auto">{children}</div>
       </div>
     </div>,
     document.body

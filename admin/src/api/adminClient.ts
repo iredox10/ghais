@@ -1,6 +1,7 @@
 import type {
   OverviewData,
   UsersResponse,
+  UserDirectoryOptions,
   UserDetails,
   RecitersResponse,
   CreateReciterInput,
@@ -222,8 +223,9 @@ export async function getOverview(): Promise<OverviewData> {
  * GET /api/users
  * Directory of registered users and engagement summaries
  */
-export async function getUsers(offset = 0, search = ''): Promise<UsersResponse> {
+export async function getUsers(offset = 0, search = '', options: UserDirectoryOptions = {}): Promise<UsersResponse> {
   const params = new URLSearchParams({ limit: '50', offset: String(offset), search });
+  Object.entries(options).forEach(([key, value]) => { if (value !== undefined) params.set(key, value); });
   return apiRequest<UsersResponse>(`/api/users?${params}`);
 }
 

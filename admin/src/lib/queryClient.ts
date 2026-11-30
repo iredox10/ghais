@@ -49,6 +49,7 @@ import {
 import type {
   OverviewData,
   UsersResponse,
+  UserDirectoryOptions,
   UserDetails,
   RecitersResponse,
   CreateReciterInput,
@@ -153,10 +154,10 @@ export function useOverview(options?: Partial<QueryOptionsWithoutKeyFn<OverviewD
 /**
  * Hook to retrieve registered users directory and summaries.
  */
-export function useUsers(offset = 0, search = '', options?: Partial<QueryOptionsWithoutKeyFn<UsersResponse>>) {
+export function useUsers(offset = 0, search = '', options?: Partial<QueryOptionsWithoutKeyFn<UsersResponse>>, directory: UserDirectoryOptions = {}) {
   return useQuery({
-    queryKey: [...adminQueryKeys.users(), 'page', offset, search],
-    queryFn: () => getUsers(offset, search),
+    queryKey: [...adminQueryKeys.users(), 'page', offset, search, directory],
+    queryFn: () => getUsers(offset, search, directory),
     ...options,
   });
 }

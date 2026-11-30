@@ -12,6 +12,7 @@ import {
   useReactTable,
   Row,
   PaginationState,
+  OnChangeFn,
 } from '@tanstack/react-table';
 import { Search, X, SlidersHorizontal, Inbox } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -61,6 +62,12 @@ export interface DataTableProps<TData, TValue = unknown> {
   wrapperClassName?: string;
   /** Whether to display the column visibility toggle menu (default: true) */
   showColumnToggle?: boolean;
+  sorting?: SortingState;
+  onSortingChange?: OnChangeFn<SortingState>;
+  manualSorting?: boolean;
+  tableClassName?: string;
+  tableLabel?: string;
+  columnLabels?: Record<string, string>;
 }
 
 /** Checkbox component with indeterminate support */
@@ -152,9 +159,16 @@ export function DataTable<TData, TValue = unknown>({
   className,
   wrapperClassName,
   showColumnToggle = true,
+  sorting: controlledSorting,
+  onSortingChange,
+  manualSorting = false,
+  tableClassName,
+  tableLabel,
+  columnLabels,
 }: DataTableProps<TData, TValue>) {
   // Table states
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [internalSorting, setSorting] = useState<SortingState>([]);
+  const sorting = controlledSorting ?? internalSorting;
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
@@ -210,7 +224,8 @@ export function DataTable<TData, TValue = unknown>({
     },
     enableRowSelection,
     onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
+    onSortingChange: onSortingChange ?? setSorting,
+    manualSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onGlobalFilterChange: setGlobalFilter,
@@ -279,7 +294,7 @@ export function DataTable<TData, TValue = unknown>({
   const skeletonWidths = [80, 60, 45, 90, 70, 55, 65];
 
   return (
-    <div className={cn('w-full space-y-3.5', className)}>
+    <div className={cn('w-full min-w-0 space-y-3.5', className)}>
       {/* Table Toolbar */}
       {(enableGlobalFilter || toolbarContent || showColumnToggle) && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -347,9 +362,9 @@ export function DataTable<TData, TValue = unknown>({
                               className="h-3.5 w-3.5 rounded border-white/20 bg-noir-surface text-ghais-emerald accent-emerald-500 focus:ring-ghais-emerald/40 cursor-pointer"
                             />
                             <span className="truncate capitalize">
-                              {typeof col.columnDef.header === 'string'
+                              {columnLabels?.[col.id] ?? (typeof col.columnDef.header === 'string'
                                 ? col.columnDef.header
-                                : col.id}
+                                : col.id)}
                             </span>
                           </label>
                         ))}
@@ -370,8 +385,8 @@ export function DataTable<TData, TValue = unknown>({
           wrapperClassName
         )}
       >
-        <div className="overflow-x-auto w-full">
-          <table className="w-full text-left border-collapse caption-bottom">
+        <div className="overflow-x-auto w-full" tabIndex={0} role="region" aria-label={tableLabel ?? 'Scrollable data table'}>
+          <table aria-label={tableLabel} className={cn('w-full text-left border-collapse caption-bottom', tableClassName)}>
             {/* Table Header with Ghais Noir glass styling */}
             <thead className="sticky top-0 z-10 bg-noir-top/90 backdrop-blur-md border-b border-white/[0.08]">
               {table.getHeaderGroups().map((headerGroup) => (
@@ -380,6 +395,7 @@ export function DataTable<TData, TValue = unknown>({
                     <th
                       key={header.id}
                       colSpan={header.colSpan}
+                      aria-sort={header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : undefined}
                       style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
                       className="h-11 px-4 text-left align-middle text-xs font-semibold text-zinc-400 tracking-wider select-none"
                     >
@@ -404,7 +420,7 @@ export function DataTable<TData, TValue = unknown>({
                     key={`skeleton-${rowIndex}`}
                     className="border-b border-white/[0.04] last:border-b-0"
                   >
-                    {tableColumns.map((_, colIndex) => (
+                    {table.getVisibleLeafColumns().map((_, colIndex) => (
                       <td
                         key={`skeleton-cell-${rowIndex}-${colIndex}`}
                         className="px-4 py-3.5 align-middle"
