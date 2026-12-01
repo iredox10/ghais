@@ -1,6 +1,7 @@
 package com.ghais.player
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -26,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal object QuranDownloadNotifier {
     private const val TAG = "QuranDownloadNotifier"
     private const val CHANNEL_ID = "ghais_downloads"
-    private const val NOTIFICATION_ID = 4401
+    internal const val NOTIFICATION_ID = 4401
 
     private const val ACTION_PAUSE_ALL = "com.ghais.downloads.ACTION_PAUSE_ALL"
     private const val ACTION_RESUME_ALL = "com.ghais.downloads.ACTION_RESUME_ALL"
@@ -88,6 +89,22 @@ internal object QuranDownloadNotifier {
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
+    }
+
+    // Foreground services require a notification even when POST_NOTIFICATIONS is denied.
+    internal fun foregroundNotification(context: Context): Notification {
+        ensureChannel(context)
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Downloading Quran")
+            .setContentText("Preparing offline audio…")
+            .setProgress(0, 0, true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .addAction(0, "Pause", actionIntent(context, ACTION_PAUSE_ALL, 1))
+            .addAction(0, "Cancel", actionIntent(context, ACTION_CANCEL_ALL, 3))
+            .build()
     }
 
     private fun hasPermission(context: Context): Boolean {

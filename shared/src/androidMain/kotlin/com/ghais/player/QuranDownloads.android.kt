@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -40,7 +42,7 @@ import okhttp3.Request
 
 /**
  * Android actual: downloads per-surah mp3s (plus per-ayah hifz mp3s) with
- * HttpURLConnection into `<filesDir>/quran/<slug>/<surahId>.mp3` and
+ * OkHttp into `<filesDir>/quran/<slug>/<surahId>.mp3` and
  * `<filesDir>/quran/<slug>/<surahId>-<ayahNo>.mp3` respectively, and persists
  * the downloaded key set via multiplatform Settings.
  *
@@ -416,7 +418,7 @@ actual object QuranDownloads {
     actual fun download(slug: String, surahId: Int, url: String) {
         val ctx = contextOrNull() ?: return
         val key = canonicalKey(slug, surahId)
-        _pausedKeys.value = _pausedKeys.value - key
+        _pausedKeys.update { it - key }
         pausedEntries.remove(key)
         networkRetryEntries.remove(key)
         persistPendingRetries()
@@ -430,8 +432,8 @@ actual object QuranDownloads {
     private fun pauseKey(key: String) {
         val entry = activeRequests[key] ?: networkRetryEntries.remove(key) ?: return
         pausedEntries[key] = entry
-        _pausedKeys.value = _pausedKeys.value + key
-        _progress.value = _progress.value - key
+        _pausedKeys.update { it + key }
+        _progress.update { it - key }
         jobs.remove(key)?.cancel()
         activeCalls.remove(key)?.cancel()
         inFlight.remove(key)
@@ -444,7 +446,7 @@ actual object QuranDownloads {
         val ctx = contextOrNull() ?: return
         val key = canonicalKey(slug, surahId)
         val entry = pausedEntries.remove(key) ?: networkRetryEntries.remove(key) ?: return
-        _pausedKeys.value = _pausedKeys.value - key
+        _pausedKeys.update { it - key }
         persistPendingRetries()
         enqueueDownload(ctx, entry.key, entry.url, File(entry.filePath))
     }
@@ -476,9 +478,9 @@ actual object QuranDownloads {
             jobs.remove(key)?.cancel()
             activeCalls.remove(key)?.cancel()
             inFlight.remove(key)
-            _progress.value = _progress.value - key
-            _failedKeys.value = _failedKeys.value - key
-            _pausedKeys.value = _pausedKeys.value - key
+            _progress.update { it - key }
+            _failedKeys.update { it - key }
+            _pausedKeys.update { it - key }
             val file = entry?.let { File(it.filePath) }
             if (file != null) {
                 try {
@@ -525,7 +527,7 @@ actual object QuranDownloads {
         // and queue for auto-resume if connectivity changes.
         if (isWifiOnly() && !isOnWifi(ctx)) {
             Log.i(TAG, "Deferring download until Wi-Fi (wifi-only on): $key")
-            _failedKeys.value = _failedKeys.value + key
+            _failedKeys.update { it + key }
             return
         }
         // Engine-level idempotency: no caller can trigger a re-download for a
@@ -538,14 +540,23 @@ actual object QuranDownloads {
             Log.d(TAG, "Ignoring download — already in flight: $key")
             return
         }
-        _failedKeys.value = _failedKeys.value - key
-        _pausedKeys.value = _pausedKeys.value - key
+        _failedKeys.update { it - key }
+        _pausedKeys.update { it - key }
         pausedEntries.remove(key)
         networkRetryEntries.remove(key)
         activeRequests[key] = entry
-        _progress.value = _progress.value + (key to -1f)
+        _progress.update { it + (key to -1f) }
         refreshNotification(force = true)
-        val job = scope.launch(Dispatchers.IO) {
+        if (!QuranDownloadService.start(ctx)) {
+            activeRequests.remove(key)
+            inFlight.remove(key)
+            networkRetryEntries[key] = entry
+            _progress.update { it - key }
+            persistPendingRetries()
+            refreshNotification(force = true)
+            return
+        }
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
             val thisJob = coroutineContext[Job]
             val partFile = File(finalFile.parent, "${finalFile.name}.part")
             var success = false
@@ -583,10 +594,10 @@ actual object QuranDownloads {
                     partFile.delete()
                 }
                 success = true
-                _downloadedKeys.value = _downloadedKeys.value + key
+                _downloadedKeys.update { it + key }
                 persist()
-                _progress.value = _progress.value - key
-                _failedKeys.value = _failedKeys.value - key
+                _progress.update { it - key }
+                _failedKeys.update { it - key }
                 activeRequests.remove(key)
                 if (_progress.value.isEmpty() && _pausedKeys.value.isEmpty() && networkRetryEntries.isEmpty()) {
                     QuranDownloadNotifier.showCompleted(appContext)
@@ -597,7 +608,7 @@ actual object QuranDownloads {
                 if (e is CancellationException || key in _pausedKeys.value) {
                     // Explicit pause keeps .part intact; delete/cancelAll cleans it up separately.
                     keepPartForResume = key in _pausedKeys.value
-                    _progress.value = _progress.value - key
+                    _progress.update { it - key }
                     if (e is CancellationException) throw e
                     return@launch
                 }
@@ -605,8 +616,8 @@ actual object QuranDownloads {
                 keepPartForResume = true
                 networkRetryEntries[key] = entry
                 persistPendingRetries()
-                _failedKeys.value = _failedKeys.value + key
-                _progress.value = _progress.value - key
+                _failedKeys.update { it + key }
+                _progress.update { it - key }
                 refreshNotification(force = true)
             } finally {
                 if (!success && !keepPartForResume) {
@@ -624,6 +635,7 @@ actual object QuranDownloads {
         }
         jobs[key] = job
         job.invokeOnCompletion { jobs.remove(key, job) }
+        job.start()
     }
 
     private suspend fun downloadWithRangeResume(key: String, url: String, partFile: File) {
@@ -683,7 +695,7 @@ actual object QuranDownloads {
                             ) {
                                 lastPct = pct
                                 lastEmitMs = now
-                                _progress.value = _progress.value + (key to p)
+                                _progress.update { it + (key to p) }
                                 refreshNotification()
                             }
                         }
@@ -709,13 +721,18 @@ actual object QuranDownloads {
     // Shared delete: cancels in-flight work, clears transient + persisted
     // state for the key, then removes the final + .part files (when known).
     private fun deleteKey(key: String, finalFile: File?) {
+        activeCalls.remove(key)?.cancel()
+        activeRequests.remove(key)
+        pausedEntries.remove(key)
+        networkRetryEntries.remove(key)
+        _pausedKeys.update { it - key }
         jobs.remove(key)?.cancel()
         inFlight.remove(key)
         // Clear all transient + persisted state for the key, then remove files.
-        _progress.value = _progress.value - key
-        _failedKeys.value = _failedKeys.value - key
+        _progress.update { it - key }
+        _failedKeys.update { it - key }
         if (_downloadedKeys.value.contains(key)) {
-            _downloadedKeys.value = _downloadedKeys.value - key
+            _downloadedKeys.update { it - key }
             persist()
         }
         if (finalFile != null) {
@@ -726,6 +743,8 @@ actual object QuranDownloads {
                 Log.e(TAG, "Failed to delete file for $key", e)
             }
         }
+        persistPendingRetries()
+        refreshNotification(force = true)
     }
 
     actual fun localUri(slug: String, surahId: Int): String? {
@@ -759,6 +778,7 @@ actual object QuranDownloads {
     }
 
     actual suspend fun clearAll() {
+        cancelAll()
         jobs.values.toList().forEach {
             try {
                 it.cancel()
