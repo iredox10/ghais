@@ -4,32 +4,31 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Guards the play-event buffer: record validation, drain semantics, and the
- * 200-event cap.
- *
- * `PlayEventLog` is pure Kotlin with no `Settings` and no engine dependency
- * (`PlayEventLog.kt`), so everything here runs deterministically on any
- * platform: `drain` in setup/teardown is the whole isolation story (there is
- * no other reset API, and none is needed — `drain` empties the buffer).
- *
- * Deliberately NOT covered: the `Mutex.tryLock` contention paths (record
- * dropping under extreme contention, drain returning empty while busy) —
- * they cannot be forced deterministically without a lock-injection hook.
- */
+/** Records survive retries and long offline sessions without eviction. */
 class PlayEventLogTest {
 
     @BeforeTest
     fun setUp() {
-        PlayEventLog.drain()
+        PlayEventLog.configureStorageForTest(PlayLogTestSettings())
     }
 
     @AfterTest
     fun tearDown() {
-        PlayEventLog.drain()
+        PlayEventLog.configureStorageForTest(null)
+    }
+
+    @Test
+    fun offlineEventsSurviveRestartWithOriginalIdsTimesAndAcknowledgements() {
+        repeat(250) { PlayEventLog.record("alafasy", it % 114 + 1, 30_000, "alice") }
+        val before = PlayEventLog.pendingFor("alice")
+        PlayEventLog.reloadForTest()
+        assertEquals(before, PlayEventLog.pendingFor("alice"))
+        PlayEventLog.acknowledge(before.first().eventId)
+        PlayEventLog.reloadForTest()
+        assertEquals(before.drop(1), PlayEventLog.pendingFor("alice"))
+        assertTrue(PlayEventLog.pendingFor("bob").isEmpty())
     }
 
     @Test
@@ -150,19 +149,84 @@ class PlayEventLogTest {
     }
 
     @Test
-    fun testBufferCapsAtTwoHundredDroppingTheOldest() {
+    fun offlineQueueRetainsMoreThanTwoHundredUnconfirmedPlays() {
         for (i in 0 until 250) {
             PlayEventLog.record("alafasy", surahId = (i % 114) + 1, ms = i.toLong())
         }
 
         val events = PlayEventLog.drain()
-        assertEquals(PlayEventLog.MAX_BUFFER, events.size)
+        assertEquals(250, events.size)
         assertEquals(
-            50L,
+            0L,
             events.first().ms,
-            "The 50 oldest events must have been evicted oldest-first",
+            "Offline plays must remain queued until acknowledged",
         )
         assertEquals(249L, events.last().ms)
-        assertNull(events.firstOrNull { it.ms < 50L })
+        assertEquals(250, events.map { it.eventId }.distinct().size)
     }
+}
+
+private class PlayLogTestSettings : com.russhwolf.settings.Settings {
+    private val values = mutableMapOf<String, Any?>()
+
+    override val keys: Set<String> get() = values.keys
+    override val size: Int get() = values.size
+
+    override fun clear() {
+        values.clear()
+    }
+
+    override fun remove(key: String) {
+        values.remove(key)
+    }
+
+    override fun hasKey(key: String): Boolean = values.containsKey(key)
+
+    override fun putInt(key: String, value: Int) {
+        values[key] = value
+    }
+
+    override fun getInt(key: String, defaultValue: Int): Int = values[key] as? Int ?: defaultValue
+    override fun getIntOrNull(key: String): Int? = values[key] as? Int
+
+    override fun putLong(key: String, value: Long) {
+        values[key] = value
+    }
+
+    override fun getLong(key: String, defaultValue: Long): Long = values[key] as? Long ?: defaultValue
+    override fun getLongOrNull(key: String): Long? = values[key] as? Long
+
+    override fun putString(key: String, value: String) {
+        values[key] = value
+    }
+
+    override fun getString(key: String, defaultValue: String): String =
+        values[key] as? String ?: defaultValue
+
+    override fun getStringOrNull(key: String): String? = values[key] as? String
+
+    override fun putFloat(key: String, value: Float) {
+        values[key] = value
+    }
+
+    override fun getFloat(key: String, defaultValue: Float): Float = values[key] as? Float ?: defaultValue
+    override fun getFloatOrNull(key: String): Float? = values[key] as? Float
+
+    override fun putDouble(key: String, value: Double) {
+        values[key] = value
+    }
+
+    override fun getDouble(key: String, defaultValue: Double): Double =
+        values[key] as? Double ?: defaultValue
+
+    override fun getDoubleOrNull(key: String): Double? = values[key] as? Double
+
+    override fun putBoolean(key: String, value: Boolean) {
+        values[key] = value
+    }
+
+    override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
+        values[key] as? Boolean ?: defaultValue
+
+    override fun getBooleanOrNull(key: String): Boolean? = values[key] as? Boolean
 }

@@ -141,6 +141,22 @@ object SyncTriggers {
         if (started) return
         started = true
 
+        // Retry qualifying plays even after playback stops or an earlier sync failed.
+        // This independent queue pump must not wait on the full stats/catalog pass.
+        scope.launch {
+            while (true) {
+                try {
+                    if (NetworkMonitor.isOnline.value && com.ghais.data.repository.PlayEventLog.pendingCount() > 0) {
+                        if (AuthRepository.session.value != null) SyncEngine.uploadPlayEvents()
+                        else if (AuthRepository.cachedSession.value == null) SyncEngine.syncGuestDataIfEligible()
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) { }
+                delay(5_000L)
+            }
+        }
+
         // Owner binding + pre-auth adoption.
         // Offline-open users (session null, cachedSession present) bind to
         // the cached owner id so their own data shows without internet.

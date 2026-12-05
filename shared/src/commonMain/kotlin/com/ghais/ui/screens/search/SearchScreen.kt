@@ -274,7 +274,7 @@ class SearchScreen : Screen {
         // refetch when stale; editorial "new" derives from the synced shelf.
         val chartsSnapshot by ChartsRepository.snapshot.collectAsState()
         val editorialPlaylists by EditorialRepository.playlists.collectAsState()
-        LaunchedEffect(Unit) { ChartsRepository.refresh() }
+        LaunchedEffect(Unit) { ChartsRepository.refreshWhileVisible() }
 
         // Top nations by reciter count, grouped on the flag-insensitive
         // country key with the richest raw spelling as the label — the same

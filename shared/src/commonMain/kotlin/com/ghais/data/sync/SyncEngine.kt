@@ -610,6 +610,7 @@ object SyncEngine {
         isStillActive: () -> Boolean,
     ) {
         if (!playEventsUploadLock.tryLock()) return
+        var confirmed = false
         try {
             val events = PlayEventLog.pendingFor(logOwnerId)
             for (event in events) {
@@ -634,10 +635,14 @@ object SyncEngine {
                         (existing["playedAtMs"] as? Number)?.toLong() != event.playedAtMs) throw e
                 }
                 PlayEventLog.acknowledge(event.eventId)
+                confirmed = true
             }
         } catch (e: Exception) {
             Log.w(TAG, "play_events upload failed; unconfirmed events remain queued.", e)
-        } finally { playEventsUploadLock.unlock() }
+        } finally {
+            playEventsUploadLock.unlock()
+            if (confirmed) ChartsRepository.refresh(force = true)
+        }
     }
 
     private val appEventsUploadLock = Mutex()

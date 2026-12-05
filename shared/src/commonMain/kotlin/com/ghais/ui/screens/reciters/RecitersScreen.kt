@@ -138,7 +138,7 @@ class RecitersScreen : Tab {
         }
 
         LaunchedEffect(Unit) {
-            ChartsRepository.refresh()
+            ChartsRepository.refreshWhileVisible()
         }
 
         // Engagement hook: taste quiz (A1) — never auto-pops on first visit.

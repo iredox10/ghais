@@ -8,6 +8,10 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,7 +48,7 @@ import kotlin.time.Clock
  *
  * Caching (mirrors [QuranAyahRepository]'s disk layer + [EditorialRepository]'s
  * last-good rule):
- * - Disk via multiplatform-settings (`charts_`-prefixed keys), 12h TTL.
+ * - Disk via multiplatform-settings (`charts_`-prefixed keys), 15s TTL.
  * - [refresh] publishes the disk cache to [snapshot] instantly (even when
  *   stale, so collectors paint without waiting), skips the network entirely
  *   while the cache is fresh, and refetches when stale or missing.
@@ -65,12 +69,12 @@ object ChartsRepository {
      * network hit; older than this, [refresh] refetches in the background
      * while the stale snapshot stays on screen.
      */
-    const val CHARTS_TTL_MS = 12L * 60L * 60L * 1000L
+    const val CHARTS_TTL_MS = 15_000L
 
     private const val KEY_SNAPSHOT = "charts_snapshot_json"
     private const val KEY_FETCHED_AT = "charts_fetched_at_ms"
     private const val KEY_CACHE_FORMAT = "charts_cache_format"
-    private const val CACHE_FORMAT = 2
+    private const val CACHE_FORMAT = 3
 
     @Serializable
     data class ChartsSnapshot(
@@ -143,7 +147,7 @@ object ChartsRepository {
     private val mutex = Mutex()
 
     /**
-     * Test-only clock: TTL tests advance time without sleeping 12h.
+     * Test-only clock: TTL tests advance time without sleeping 15s.
      * Same-module internal so production code always uses the real clock.
      */
     internal var nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() }
@@ -166,7 +170,7 @@ object ChartsRepository {
      * is fresh, and refetches when stale or missing. Never throws: on ANY
      * failure the last-good snapshot is kept (null when never fetched).
      */
-    suspend fun refresh() {
+    suspend fun refresh(force: Boolean = false) {
         try {
             mutex.withLock {
                 val cached = loadCached()
@@ -175,16 +179,26 @@ object ChartsRepository {
                     // Fail-closed on placeholder config: serve the disk cache
                     // only, never hit the network (commonMain has no Log, so
                     // println is the warning channel on both platforms).
-                    println("ChartsRepository: Appwrite not configured; skipping charts refresh.")
+                    println("ChartsRepository: Backend not configured; skipping charts refresh.")
                     return
                 }
-                if (cached != null && !isStale(cached.fetchedAt)) return
-                val fresh = fetchRemote() ?: return
+                if (!force && cached != null && !isStale(cached.fetchedAt)) return
+                val fresh = kotlinx.coroutines.withTimeoutOrNull(15_000L) { fetchRemote() } ?: return
                 persist(fresh, nowMs())
                 _snapshot.value = fresh
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             // Belt-and-braces: refresh never throws.
+        }
+    }
+
+    /** Poll only while a charts consumer is composed; cancellation stops the loop. */
+    suspend fun refreshWhileVisible() {
+        while (currentCoroutineContext().isActive) {
+            if (com.ghais.data.sync.NetworkMonitor.isOnline.value) refresh()
+            delay(CHARTS_TTL_MS)
         }
     }
 
@@ -210,7 +224,7 @@ object ChartsRepository {
     private fun loadCached(): CachedCharts? = try {
         val raw = cacheSettings.getStringOrNull(KEY_SNAPSHOT) ?: return null
         val fetchedAt = cacheSettings.getLongOrNull(KEY_FETCHED_AT) ?: return null
-        // Keep old rankings visible offline, but refresh pre-count caches immediately once online.
+        // Keep old rankings visible offline, but refresh older chart caches immediately once online.
         val compatible = cacheSettings.getIntOrNull(KEY_CACHE_FORMAT) == CACHE_FORMAT
         CachedCharts(json.decodeFromString(ChartsSnapshot.serializer(), raw), if (compatible) fetchedAt else 0L)
     } catch (_: Exception) {
@@ -237,6 +251,8 @@ object ChartsRepository {
         }
         if (!response.status.isSuccess()) return null
         parseChartsPayload(response.bodyAsText())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     } catch (_: Exception) {
         null
     }

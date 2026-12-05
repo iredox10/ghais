@@ -167,7 +167,7 @@ class ChartsRepositoryTest {
         ChartsRepository.refresh()
         assertEquals(1, engine.urls.size, "setup: expected one fetch, got: ${engine.urls}")
 
-        // A second refresh inside the 12h TTL must serve the disk cache and
+        // A second refresh inside the 15s TTL must serve the disk cache and
         // never touch the network — even though the server doc changed.
         engine.payload = CHARTS_PAYLOAD_V2
         ChartsRepository.refresh()
@@ -181,11 +181,20 @@ class ChartsRepositoryTest {
     }
 
     @Test
+    fun confirmedUploadCanRefreshEvenInsideTheCacheWindow() = runBlocking {
+        ChartsRepository.refresh()
+        engine.payload = CHARTS_PAYLOAD_V2
+        ChartsRepository.refresh(force = true)
+        assertEquals(2, engine.urls.size)
+        assertEquals(listOf("al-minshawi"), ChartsRepository.snapshot.value?.topQaris7d)
+    }
+
+    @Test
     fun testStaleCacheTriggersRefetch() = runBlocking {
         ChartsRepository.refresh()
         assertEquals(1, engine.urls.size, "setup: expected one fetch, got: ${engine.urls}")
 
-        // 12h later the cache is stale: refresh must go back to the network
+        // 15s later the cache is stale: refresh must go back to the network
         // and adopt the new doc.
         val fetchedAt = ChartsRepository.nowMs()
         ChartsRepository.nowMs = { fetchedAt + ChartsRepository.CHARTS_TTL_MS + 1 }

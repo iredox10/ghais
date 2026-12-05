@@ -287,7 +287,7 @@ fun HomeTopQarisShelf(
     onReciter: (String) -> Unit,
     onSeeAll: ((List<String>) -> Unit)? = null,
 ) {
-    LaunchedEffect(Unit) { ChartsRepository.refresh() }
+    LaunchedEffect(Unit) { ChartsRepository.refreshWhileVisible() }
     val snapshot by ChartsRepository.snapshot.collectAsState()
     val cloudCatalog by ReciterCloudCache.cloudReciters.collectAsState()
     val reciters = remember(snapshot, cloudCatalog) {
