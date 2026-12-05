@@ -120,7 +120,7 @@ test('refresh tokens are consumed atomically in one database statement', async (
   assert.deepEqual(await rotateRefreshToken('secret'),{userId:'alice'}); assert.equal(calls,1);
 });
 
-test('charts dedupe per owner/surah/UTC day, yesterday is bounded, trending uses velocity', () => {
+test('charts count genuine replays, yesterday is bounded, trending uses velocity', () => {
   const now = Date.parse('2026-10-27T12:00:00Z'); const day = 86400000;
   const event = (id: string, slug: string, days: number, owner = id): ChartEvent => ({ id, owner, doc:{reciterSlug:slug,surahId:1}, created_at:new Date(now-days*day) });
   const events = [event('a','steady',1,'same'),event('duplicate','steady',1,'same'),event('b','surging',0),event('c','steady',2)];
@@ -129,6 +129,7 @@ test('charts dedupe per owner/surah/UTC day, yesterday is bounded, trending uses
   const charts = aggregateCharts(events,now);
   assert.deepEqual(charts.topQarisYesterday,['steady']);
   assert.deepEqual(charts.topQaris7d,['steady','surging']);
+  assert.equal(charts.topQariCounts7d.steady, 3);
   assert.equal(charts.trending[0],'surging');
   assert.ok(!charts.topQaris30d.includes('invalid'));
 });

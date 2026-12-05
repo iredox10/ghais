@@ -15,6 +15,7 @@
 // Identity: regular `Authorization: Bearer <access token>` (NOT Appwrite
 // session cookies); X-Appwrite-Project is accepted and ignored.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { liveCharts } from '../liveCharts.js';
 import { randomBytes } from 'node:crypto';
 import { query, pool } from '../db.js';
 import { mergeListeningStats } from '../stats.js';
@@ -187,6 +188,19 @@ export default async function compatRoutes(app: FastifyInstance) {
       if (!userId) { awError(reply, 401, 'user_unauthorized', 'Unauthorized.'); return reply; }
     } else if (defs.access === 'catalog') {
       userId = await bearerUserId(req);
+    }
+
+    if ((collection === 'charts' && id === 'global') ||
+        (collection === 'global_charts' && ['7d', '30d', 'trending'].includes(id))) {
+      const charts = await liveCharts.get();
+      const timestamp = new Date(charts.generatedAt);
+      const doc = collection === 'charts' ? charts : {
+        window: id,
+        entries: id === '7d' ? charts.topQaris7d : id === '30d' ? charts.topQaris30d : charts.trending,
+        generatedAt: charts.generatedAt,
+      };
+      reply.header('Cache-Control', 'no-store');
+      return reply.send(toAppwriteDoc({ id, owner: null, doc, created_at: timestamp, updated_at: timestamp }, collection, db, null));
     }
 
     const { rows } = await query<Row>(

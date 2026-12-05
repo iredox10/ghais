@@ -20,16 +20,17 @@ test('a play outside the week cannot suppress a later play inside it on the same
   }
 });
 
-test('weekly counts follow ranked slugs and dedupe by listener, surah and UTC day', () => {
+test('weekly counts include genuine repeats and deduplicate only stable event IDs', () => {
   const charts = aggregateCharts([
     event('a1', now - day),
-    event('a-duplicate', now - day + 1000),
+    event('a-repeat', now - day + 1000),
+    event('a1', now - day),
     event('a2', now - 2 * day),
     event('a3', now - day, 'another-listener'),
     event('b1', now - day, 'listener', 'reciter-b'),
     event('old', now - 8 * day, 'listener', 'old-reciter'),
   ], now);
   assert.deepEqual(charts.topQaris7d, ['reciter-a', 'reciter-b']);
-  assert.deepEqual(charts.topQariCounts7d, { 'reciter-a': 3, 'reciter-b': 1 });
+  assert.deepEqual(charts.topQariCounts7d, { 'reciter-a': 4, 'reciter-b': 1 });
   assert.deepEqual(aggregateCharts([], now).topQariCounts7d, {});
 });

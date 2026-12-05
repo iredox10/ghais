@@ -88,3 +88,6 @@ CREATE INDEX IF NOT EXISTS reciters_slug_idx ON reciters (owner, ((doc->>'slug')
 -- playlist items are fetched by playlist_id + ordered by numeric position.
 CREATE INDEX IF NOT EXISTS playlist_items_playlist_idx
   ON playlist_items (((doc->>'playlist_id')), ((doc->>'position')::numeric));
+
+-- Live weekly/monthly charts only scan recently uploaded play events.
+CREATE INDEX IF NOT EXISTS play_events_created_at_idx ON play_events (created_at);
